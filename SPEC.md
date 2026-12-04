@@ -120,6 +120,8 @@ Some entries end with "To test later". These are other readings of the paper. Th
 2. Each edge runs from the strong property of the parent to one property of the child. The child property is strong with probability 2/3 and weak with probability 1/3. Reason, P3.
 3. The size of the weight is uniform between 0.50 and 0.85. The weight is negative with probability 1/9. Reason, P3.
 4. The noise property has no edges.
+5. Graph order. The order of item 1 is the graph order of the variables. The graph order of the 30 pairs follows it. Pairs are sorted first by the place of their variable in that order, then by property in the order strong, weak, noise. Every parent comes before its child. Wherever this file says graph order, it means this order.
+6. For each of the 45 possible edges, the child property (item 2), the size of the weight and the sign (item 3) are drawn also when the edge does not exist. A later change of item 2 then keeps the same edges and the same weights.
 
 To test later. All edges from strong to strong.
 
@@ -220,7 +222,7 @@ To test later. Noise in bin units after binning. One reading per step.
 
 1. The seeds are 0 to 29. The paper does not name its seeds.
 2. The world of a seed is its graph, its ten tasks and their initial states. It depends only on the seed. Every condition and every regime reads the same world.
-3. World stream. A numpy.random.Generator on the PCG64 bit generator, seeded with a numpy SeedSequence with entropy = seed and spawn_key = (0,). The order of the draws is fixed in the code and written down there. A change of that order changes every world, so it needs its own commit and new world files.
+3. World streams. A numpy SeedSequence with entropy = seed and spawn_key = (0,) is spawned into three child sequences, in this order. Graph, tasks, initial states. Each child seeds its own numpy.random.Generator on the PCG64 bit generator. Each part of the world is drawn from its own stream only, so a change in how one part is drawn leaves the other two parts as they are. The order of the draws inside each stream is fixed in the code and written down there. A change of that order changes the worlds, so it needs its own commit and new world files.
 4. Run stream. A run is one seed, one regime and one condition, with all ten tasks in order. Its SeedSequence has entropy = seed and spawn_key = (1, regime id, condition id). It is spawned into three child sequences, in this order. Observation noise, intervention values, choices of the learner. Each child seeds its own numpy.random.Generator on PCG64.
 5. Regime ids. flat 0, R-coarse 1, R-medium 2, R-fine 3. Condition ids are kept in one table in the code. A new condition gets the next free number and old numbers never change.
 6. Runs share no random draws. The order in which runs are started does not change any result.
