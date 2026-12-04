@@ -20,6 +20,7 @@ worlds, so it needs its own commit and new world files (A10.3).
 
 import numpy as np
 
+from repro_wu.checks import numpy_generator, whole_number
 from repro_wu.graph import N_VARIABLES, PROPERTIES, pair_index
 
 # 10 tasks per seed, always run in this order. The first 5 are the training
@@ -43,13 +44,12 @@ def keep_and_new(previous_size: int, size: int) -> tuple[int, int]:
     If size - keep is larger than new, keep = size - new. Both sizes must be
     task sizes (A4.2), else TypeError or ValueError.
     """
-    for name, value in (("previous_size", previous_size), ("size", size)):
-        # bool is a subclass of int, so it must be refused by name.
-        if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
-            raise TypeError(f"{name} must be a whole number, got {type(value).__name__}")
-        if value not in TASK_SIZES:
-            raise ValueError(f"{name} must be one of {TASK_SIZES}, got {value}")
-    previous_size, size = int(previous_size), int(size)
+    # The task sizes are the unbroken run 4..7 (A4.2), so a whole number is a
+    # task size exactly if it lies from the smallest to the largest of them.
+    # The size draw of make_tasks uses TASK_SIZES in the same way.
+    lo, hi = min(TASK_SIZES), max(TASK_SIZES)
+    previous_size = whole_number(previous_size, "previous_size", lo=lo, hi=hi)
+    size = whole_number(size, "size", lo=lo, hi=hi)
     keep = previous_size // 2
     new = min(size - keep, N_VARIABLES - previous_size)
     if size - keep > new:
@@ -81,8 +81,7 @@ def make_tasks(rng: np.random.Generator) -> tuple[tuple[int, ...], ...]:
     The draws and their order are written in the module docstring. rng must
     be a numpy Generator, as for make_graph (CLAUDE.md rule 6).
     """
-    if not isinstance(rng, np.random.Generator):
-        raise TypeError(f"rng must be a numpy Generator, got {type(rng).__name__}")
+    rng = numpy_generator(rng)
     # a. rng.integers(4, 8, size=10)
     sizes = rng.integers(min(TASK_SIZES), max(TASK_SIZES) + 1, size=N_TASKS)
     # b. one permutation per task, in task order

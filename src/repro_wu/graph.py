@@ -29,6 +29,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from repro_wu.checks import numpy_generator, whole_number
+
 # 10 variables, edge probability .25 (P1).
 N_VARIABLES = 10
 EDGE_PROB = 0.25
@@ -55,16 +57,6 @@ POSSIBLE_EDGES = tuple(
 )
 
 
-def _index_below(value, n: int, what: str) -> int:
-    """Return value as an int, or raise if it is not a whole number 0..n-1."""
-    # bool is a subclass of int, so it must be refused by name.
-    if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
-        raise TypeError(f"{what} must be a whole number, got {type(value).__name__}")
-    if not 0 <= value < n:
-        raise ValueError(f"{what} must lie in 0..{n - 1}, got {value}")
-    return int(value)
-
-
 def pair_index(variable: int, prop: str) -> int:
     """Index of a pair: 3 * variable + property, strong 0, weak 1, noise 2.
 
@@ -72,7 +64,7 @@ def pair_index(variable: int, prop: str) -> int:
     pair index never depends on the graph. It is a layout of the code and
     the files, not an assumption about the paper.
     """
-    v = _index_below(variable, N_VARIABLES, "variable")
+    v = whole_number(variable, "variable", lo=0, hi=N_VARIABLES - 1)
     if prop not in PROPERTIES:
         raise ValueError(f"unknown property {prop!r}, expected one of {PROPERTIES}")
     return len(PROPERTIES) * v + PROPERTIES.index(prop)
@@ -80,7 +72,8 @@ def pair_index(variable: int, prop: str) -> int:
 
 def pair_name(pair: int) -> str:
     """Name of a pair in text and files, for example "V3.strong" for pair 6."""
-    variable, prop = divmod(_index_below(pair, N_PAIRS, "pair"), len(PROPERTIES))
+    p = whole_number(pair, "pair", lo=0, hi=N_PAIRS - 1)
+    variable, prop = divmod(p, len(PROPERTIES))
     return f"V{variable + 1}.{PROPERTIES[prop]}"
 
 
@@ -136,8 +129,7 @@ def make_graph(rng: np.random.Generator) -> Graph:
     raise TypeError, because they could draw from a state that no explicit
     seed fixes (CLAUDE.md rule 6).
     """
-    if not isinstance(rng, np.random.Generator):
-        raise TypeError(f"rng must be a numpy Generator, got {type(rng).__name__}")
+    rng = numpy_generator(rng)
     n = len(POSSIBLE_EDGES)
     order = rng.permutation(N_VARIABLES)  # a
     u_edge = rng.random(n)  # b

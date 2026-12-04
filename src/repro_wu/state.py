@@ -13,6 +13,7 @@ import math
 
 import numpy as np
 
+from repro_wu.checks import whole_number
 from repro_wu.graph import N_PAIRS, N_VARIABLES, Graph, pair_index
 from repro_wu.levels import X_MAX, X_MIN
 
@@ -26,18 +27,12 @@ def round_clip(v: float) -> int:
     return min(max(math.floor(v + 0.5), X_MIN), X_MAX)
 
 
-def _whole_number(value, lo: int, hi: int, what: str) -> int:
-    """Return value as an int, or raise if it is not a whole number lo..hi."""
-    # bool is a subclass of int, so it must be refused by name.
-    if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
-        raise TypeError(f"{what} must be a whole number, got {type(value).__name__}")
-    if not lo <= value <= hi:
-        raise ValueError(f"{what} must lie in {lo}..{hi}, got {value}")
-    return int(value)
-
-
 def _as_x0(x0) -> np.ndarray:
-    """Check x0 against A2.1 and return it as a new int64 array."""
+    """Check x0 against A2.1 and return it as a new int64 array.
+
+    An array is checked as a whole, so it does not use whole_number. Any
+    other sequence is checked value by value with whole_number.
+    """
     if isinstance(x0, np.ndarray):
         if x0.dtype.kind not in "iu":
             raise TypeError(f"x0 must hold whole numbers, got dtype {x0.dtype}")
@@ -46,7 +41,7 @@ def _as_x0(x0) -> np.ndarray:
         if np.any((x0 < X_MIN) | (x0 > X_MAX)):
             raise ValueError(f"x0 values must lie in {X_MIN}..{X_MAX} (A2.1)")
         return x0.astype(np.int64)
-    values = [_whole_number(v, X_MIN, X_MAX, "x0 value") for v in x0]
+    values = [whole_number(v, "x0 value", lo=X_MIN, hi=X_MAX) for v in x0]
     if len(values) != N_PAIRS:
         raise ValueError(f"x0 must hold {N_PAIRS} values, got {len(values)}")
     return np.array(values, dtype=np.int64)
@@ -143,7 +138,7 @@ class State:
         adds the parents one after the other in graph order. The order of the
         additions is fixed, so that every machine gets the same floats.
         """
-        return self._parent_sum(_whole_number(pair, 0, N_PAIRS - 1, "pair"), values)
+        return self._parent_sum(whole_number(pair, "pair", lo=0, hi=N_PAIRS - 1), values)
 
     def _parent_sum(self, pair: int, values) -> float:
         s = 0.0
@@ -160,8 +155,8 @@ class State:
         round_clip(e + parent_sum(pair, x)). Both arguments are checked
         before anything changes.
         """
-        pair = _whole_number(pair, 0, N_PAIRS - 1, "pair")
-        value = _whole_number(value, X_MIN, X_MAX, "value")
+        pair = whole_number(pair, "pair", lo=0, hi=N_PAIRS - 1)
+        value = whole_number(value, "value", lo=X_MIN, hi=X_MAX)
         self._x[pair] = value
         if self._parents[pair]:
             self._e[pair] = value - self._parent_sum(pair, self._x)

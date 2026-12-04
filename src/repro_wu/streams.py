@@ -11,6 +11,8 @@ from typing import NamedTuple
 
 import numpy as np
 
+from repro_wu.checks import whole_number
+
 
 class WorldStreams(NamedTuple):
     """The three world streams, in the order of A10.3."""
@@ -42,11 +44,7 @@ def world_streams(seed: int | np.integer) -> WorldStreams:
     Raises TypeError if seed is not a whole number (None, True, False, a
     float, text, ...) and ValueError if it is negative.
     """
-    # bool is a subclass of int, so it must be refused by name.
-    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)):
-        raise TypeError(f"seed must be a whole number, got {type(seed).__name__}")
-    if seed < 0:
-        raise ValueError(f"seed must be 0 or larger, got {seed}")
-    root = np.random.SeedSequence(entropy=int(seed), spawn_key=(0,))
+    seed = whole_number(seed, "seed", lo=0)
+    root = np.random.SeedSequence(entropy=seed, spawn_key=(0,))
     children = root.spawn(3)
     return WorldStreams(*(np.random.Generator(np.random.PCG64(c)) for c in children))
