@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Run logs are committed (CLAUDE.md rule 8).
+!logs/**/*.log

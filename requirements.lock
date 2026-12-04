@@ -1,3 +1,4 @@
+# Python 3.14.3, 64-bit, Windows. Made with pip freeze.
 colorama==0.4.6
 iniconfig==2.3.1
 numpy==2.5.5
