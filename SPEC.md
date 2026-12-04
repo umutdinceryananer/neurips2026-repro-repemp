@@ -205,22 +205,27 @@ To decide before any code.
 ### A9. Observation and noise. Status fixed.
 
 1. A step gives the learner two readings of every visible pair at the chosen level. One reading is taken just before the intervention and one after propagation. This differs from the wording of P8, which names only the affected variables. Reason, the no-edge case of P24 needs readings of pairs that the intervention did not change.
-2. Noise model "mechanism". For each reading, a noisy copy of the state is computed in graph order over the whole graph. A pair without parents keeps its stored value. A pair with parents gets clip(round(e + sum of w * noisy parent value + eps), 1, 16). The term eps is normal noise with mean 0 and the standard deviation of the chosen level in the regime (P7). In the reading after the intervention, the pair that was set keeps its set value.
+2. Noise model "mechanism". This is the default. For each reading, a noisy copy of the state is computed in graph order over the whole graph. A pair without parents keeps its stored value. A pair with parents gets clip(round(e + sum of w * noisy parent value + eps), 1, 16). The term eps is normal noise with mean 0 and the standard deviation of the chosen level in the regime (P7). In the reading after the intervention, the pair that was set keeps its set value.
 3. Fresh noise is drawn for every reading. The stored state is never changed by a reading.
 4. The learner sees the level bin (P5) of each noisy value of a visible pair.
+5. Noise model "observation". The mechanisms add no noise. Every visible pair gets its own independent eps in every reading, also a pair without parents and the pair that was set. The noisy value is clip(round(x + eps), 1, 16), with the same eps distribution as in item 2.
+6. Both noise models are written with the first code of the environment and are chosen by one setting.
+7. A consequence of the "mechanism" model. A pair without parents is read without noise at every level. Under A1 that is most pairs, and it includes every noise property. This is intended. It follows from P4.
 
-Reason. P4 puts the noise inside the mechanism. P7 gives one standard deviation per level and calls it observation noise. This model uses the noise of P7 as the eps of P4.
+Reason. P4 puts the noise inside the mechanism. P7 gives one standard deviation per level and calls it observation noise. The "mechanism" model uses the noise of P7 as the eps of P4. The "observation" model follows the name that P7 gives to the noise. The paper does not say which one is meant, so both are kept and compared.
 
-To test later. Noise model "observation", where every visible pair gets its own independent noise in every reading and the mechanism has none. Noise in bin units after binning. One reading per step.
+To test later. Noise in bin units after binning. One reading per step.
 
 ### A10. Seeds and random streams. Status fixed.
 
 1. The seeds are 0 to 29. The paper does not name its seeds.
 2. The world of a seed is its graph, its ten tasks and their initial states. It depends only on the seed. Every condition and every regime reads the same world.
-3. World stream. numpy SeedSequence with entropy = seed and spawn_key = (0,). The order of the draws is fixed in the code and written down there. A change of that order changes every world, so it needs its own commit and new world files.
-4. Run stream. A run is one seed, one regime and one condition, with all ten tasks in order. Its stream is a numpy SeedSequence with entropy = seed and spawn_key = (1, regime id, condition id). It is spawned into three child streams, in this order. Observation noise, intervention values, choices of the learner.
+3. World stream. A numpy.random.Generator on the PCG64 bit generator, seeded with a numpy SeedSequence with entropy = seed and spawn_key = (0,). The order of the draws is fixed in the code and written down there. A change of that order changes every world, so it needs its own commit and new world files.
+4. Run stream. A run is one seed, one regime and one condition, with all ten tasks in order. Its SeedSequence has entropy = seed and spawn_key = (1, regime id, condition id). It is spawned into three child sequences, in this order. Observation noise, intervention values, choices of the learner. Each child seeds its own numpy.random.Generator on PCG64.
 5. Regime ids. flat 0, R-coarse 1, R-medium 2, R-fine 3. Condition ids are kept in one table in the code. A new condition gets the next free number and old numbers never change.
 6. Runs share no random draws. The order in which runs are started does not change any result.
+7. The order of the draws inside each run stream is fixed in the code and written down there. In the "mechanism" noise model, every reading draws one eps for every pair that has parents, in graph order, hidden pairs included. The pair that was set also uses up its draw, even though its value is kept. In the "observation" noise model, every reading draws one eps for every visible pair, in a fixed order.
+8. The numpy version is pinned in the lock file, because the numbers of a Generator can change between numpy versions.
 
 ### A11. Rules of Experiment 2. Status fixed.
 
