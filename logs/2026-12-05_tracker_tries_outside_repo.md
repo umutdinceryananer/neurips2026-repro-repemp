@@ -5,8 +5,8 @@ This file is not the output of a run of this repository. It is the record of nin
 - The prototype is a second copy of the environment (SPEC.md A1 to A4, A9, A10). It is used to cross-check the repository code and is not part of the repository.
 - Explorations 1, 2, 3 and 8 use no paper number. Their numbers come from the generator only.
 - Explorations 4, 5, 6, 7 and 9 are tuning tries. Only group 1 numbers were looked at, the low-noise F1 cells of Table 6 (coarse .520, medium .708, fine .753).
-- No run was made in a high-noise cell or in the R-medium regime. No group 2 or group 3 number was compared with anything.
-- The runs use the run streams of A10.4 (seed, regime id, condition id), so the repository code has to give the same numbers once it has the tracker.
+- No tracker and no F1 was run in a high-noise cell or outside the flat regime. The rate measurements of explorations 3 and 8 did use the high-noise cells. They are runs of the environment only, on worlds of seeds 1000 to 1039, and exploration 8 made them as fixed-level runs in the flat, R-medium and R-fine regimes. They count how often a bin changes and give no number that the paper reports. No group 2 or group 3 number was compared with anything.
+- Explorations 8 and 9 use only the run streams of A10.4 (seed, regime id, condition id), so the repository code has to give their numbers again once it has the tracker. Exploration 3 drew from a stream of its own, and explorations 4 to 7 use its rates. Their numbers are a record and are not expected to come out exactly the same.
 - Each part gives the notes of its script first and then the output, unchanged. Where a cell holds three numbers, the order is training / held-out / all ten tasks.
 - The file names in the notes (calib_rates.json and so on) are files of the prototype.
 
