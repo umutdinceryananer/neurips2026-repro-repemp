@@ -10,6 +10,8 @@ from repro_wu.graph import Edge, Graph, make_graph
 from repro_wu.levels import LEVELS, N_BINS, level_bin
 from repro_wu.readings import (
     NOISE_MODELS,
+    check_state,
+    check_visible,
     mechanism_values,
     noisy_values,
     observation_values,
@@ -604,3 +606,30 @@ def test_state_must_be_a_state(bad):
     with pytest.raises(TypeError, match=r"^state must be a State"):
         reading(bad, OBS_VISIBLE, "medium", "R-medium", "mechanism", rng)
     assert drew_nothing(rng)
+
+
+# check_state and check_visible, which step.py uses too.
+
+
+def test_check_state_gives_back_the_same_state():
+    state = example_after_set()
+    assert check_state(state) is state
+    for bad in (None, EXAMPLE_GRAPH, np.full(30, 8), [8] * 30):
+        with pytest.raises(TypeError, match=r"^state must be a State"):
+            check_state(bad)
+
+
+def test_check_visible_gives_back_a_tuple_of_plain_ints():
+    for given in (OBS_VISIBLE, list(OBS_VISIBLE), iter(OBS_VISIBLE), np.array(OBS_VISIBLE),
+                  tuple(np.int64(p) for p in OBS_VISIBLE)):
+        out = check_visible(given)
+        assert out == OBS_VISIBLE and type(out) is tuple
+        assert all(type(p) is int for p in out)
+    assert check_visible(OBS_VISIBLE[::-1]) == OBS_VISIBLE[::-1]
+    assert check_visible(()) == ()
+
+
+@pytest.mark.parametrize(("bad", "error", "match"), BAD_VISIBLE)
+def test_check_visible_errors(bad, error, match):
+    with pytest.raises(error, match=match):
+        check_visible(bad)

@@ -82,7 +82,7 @@ def mechanism_values(state: State, eps, set_pair: int | None = None) -> np.ndarr
     Returns all 30 values as a new int64 array, by pair index. The state is
     not changed (A9.3).
     """
-    state = _check_state(state)
+    state = check_state(state)
     eps = _check_eps(eps, len(state.pairs_with_parents), "pair with parents")
     set_pair = _check_set_pair(set_pair)
     return np.array(_mechanism(state, eps, set_pair), dtype=np.int64)
@@ -100,8 +100,8 @@ def observation_values(state: State, eps, visible: tuple[int, ...]) -> np.ndarra
     Returns all 30 values as a new int64 array, by pair index. The state is
     not changed (A9.3).
     """
-    state = _check_state(state)
-    visible = _check_visible(visible)
+    state = check_state(state)
+    visible = check_visible(visible)
     eps = _check_eps(eps, len(visible), "visible pair")
     return np.array(_observation(state, eps, visible), dtype=np.int64)
 
@@ -199,21 +199,27 @@ def _noisy(state, model, sd, rng, visible, set_pair) -> list[int]:
     return _observation(state, eps.tolist(), visible)
 
 
-# Checks of the inputs.
+# Checks of the inputs. check_state and check_visible are public, because
+# step.py checks its inputs with them.
 
 
 def _check_inputs(state, model, sd, rng, visible, set_pair) -> tuple:
     """All inputs of noisy_values, checked, in the order of its arguments."""
-    state = _check_state(state)
+    state = check_state(state)
     model = known_name(model, NOISE_MODELS, "noise model")
     sd = _check_sd(sd)
     rng = numpy_generator(rng)
-    visible = _check_visible(visible)
+    visible = check_visible(visible)
     set_pair = _check_set_pair(set_pair)
     return state, model, sd, rng, visible, set_pair
 
 
-def _check_state(state) -> State:
+def check_state(state) -> State:
+    """Return state, after checking that it is a State. TypeError otherwise.
+
+    The check of the state argument of every function here. step.py uses it
+    too, so that a step checks its state as a reading does.
+    """
     if not isinstance(state, State):
         raise TypeError(f"state must be a State, got {type(state).__name__}")
     return state
@@ -231,8 +237,15 @@ def _check_sd(sd) -> float:
     return sd
 
 
-def _check_visible(visible) -> tuple[int, ...]:
-    """visible as a tuple of plain ints: pair indices from 0 to 29, none twice."""
+def check_visible(visible) -> tuple[int, ...]:
+    """visible as a tuple of plain ints: pair indices from 0 to 29, none twice.
+
+    The check of the visible argument of every function here. step.py uses
+    it too, so that a step and uniform_pair accept the same visible pairs as
+    a reading. Raises TypeError for an entry that is not a whole number (or
+    for a visible that is not iterable), and ValueError for an entry outside
+    0 to 29 or a pair given twice. An empty visible is allowed here.
+    """
     pairs = tuple(visible)
     # Plain ints in range are the usual case and are checked fast. Anything
     # else goes through whole_number, which converts numpy integers and
