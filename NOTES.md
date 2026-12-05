@@ -30,3 +30,78 @@ Rules.
 2. When the settings are frozen, the freeze is a commit. Group 2 numbers are compared only after that commit.
 3. If a group 2 check fails, one round of corrections is allowed. After that round the group 2 numbers count as used, and the write-up says so.
 4. After the first run that produces a group 3 number, no setting is tuned any more. Runs with other declared readings of SPEC.md are reported as sensitivity checks, next to the main result.
+
+## Tuning tries
+
+### 5 December 2026. Tracker, F1 and noise model. Tries made outside the repository.
+
+Who and where. These tries were made on the human side of the project, outside this repository, with an independent prototype, before the repository had a tracker. The prototype is a second copy of the environment (SPEC.md A1 to A4, A9, A10) that is used to cross-check the repository code. The full output of every try is in logs/2026-12-05_tracker_tries_outside_repo.md.
+
+What was looked at. Only group 1 numbers, the three low-noise F1 cells of Table 6 (coarse .520, medium .708, fine .753). No run was made in a high-noise cell or in the R-medium regime. No group 2 or group 3 number was compared with anything.
+
+Setup of every try. Seeds 0 to 29, flat regime, fixed level, uniform random pairs, the run streams of A10.4. The tracker is a detection tracker. It keeps one number, the log-odds, for every ordered pair (p, q) of pairs of different variables, for the whole run. The log-odds starts at the logit of a start belief. At a step that sets p, every visible q of another variable adds log(d / f) if its bin differs between the two readings of the step, and log((1 - d) / (1 - f)) if not. An edge is learned when its log-odds is above 0. d is the change rate of a direct child of the set pair. f is the change rate of a pair that the set pair does not affect. Both rates are measured on worlds of seeds 1000 to 1039, which are not seeds of the study. F1 compares the learned edges among the visible pairs with the true edges among the visible variables.
+
+Explorations without any paper number.
+
+- Explorations 1 and 2, structure of the 30 worlds. There are 300 tasks. 19 of them (6.3%) have no true edge among the visible variables. A task has 3.44 true edges and 4.70 effects on average. 26.9% of the effects among visible pairs are not true edges. Among ordered pairs of visible pairs of different variables, the base rate is .0139 for a direct edge and .0190 for an effect. A perfect learner that takes every effect as an edge has a mean F1 of .856, or .810 if F1 counts as 0 when both sets are empty. If effects that a chain of two other effects explains are removed, the ceiling is .888 and 5.7% of the true edges are lost.
+- Explorations 3 and 8, change rates. Exploration 3 used its own random stream and four classes of pairs. Exploration 8 uses plain fixed-level runs of A10.4 and two classes, and is the protocol proposed for SPEC.md. The rates of exploration 8 are in the table below.
+
+| Noise model | Level | Noise | d | f |
+|---|---|---|---|---|
+| observation | coarse | 0.5 | .2183 | .0332 |
+| observation | medium | 0.5 | .4863 | .0993 |
+| observation | fine | 0.5 | .6854 | .2318 |
+| observation | coarse | 2.0 | .2470 | .1383 |
+| observation | medium | 2.0 | .5325 | .3885 |
+| observation | fine | 3.0 | .7597 | .7188 |
+| mechanism | coarse | 0.5 | .2165 | .0097 |
+| mechanism | medium | 0.5 | .4889 | .0286 |
+| mechanism | fine | 0.5 | .6856 | .0656 |
+| mechanism | coarse | 2.0 | .2488 | .0382 |
+| mechanism | medium | 2.0 | .5278 | .1025 |
+| mechanism | fine | 3.0 | .7260 | .1816 |
+
+Tuning tries, explorations 4, 5, 6, 7 and 9. These settings were varied.
+
+- Noise model. mechanism or observation.
+- Start belief. .0139, .019, .125, .25 or .5.
+- Pairs that f is measured on. Pairs that have parents and are not downstream of the set pair, or all pairs that are not downstream of it.
+- Edges. Every effect, or effects without those that a chain explains (exploration 4 only).
+- Task value. F1 after the last step, the mean of F1 after every 10th step, the mean over the ends of the 10 episodes, or the mean of F1 after every step.
+- F1 when both sets are empty. 1 or 0.
+- Tasks. Training, held-out, or all ten.
+
+Results. Mean F1 over all ten tasks. F1 is 1 when both sets are empty, unless the row says otherwise. f is measured on pairs with parents in explorations 4 and 5, and on all pairs in explorations 6, 7 and 9.
+
+| Exploration and setting | coarse | medium | fine |
+|---|---|---|---|
+| Paper, Table 6, noise 0.5 | .520 | .708 | .753 |
+| 2. Perfect learner of every effect, no noise | .856 | .856 | .856 |
+| 4. mechanism, start .019, last step | .871 | .896 | .883 |
+| 4. mechanism, start .5, last step | .829 | .880 | .870 |
+| 4. observation, start .019, last step | .789 | .875 | .884 |
+| 4. observation, start .5, last step | .662 | .835 | .872 |
+| 4. observation, start .5, last step, chains removed | .668 | .854 | .895 |
+| 5. mechanism, start .5, mean over every 10th step | .741 | .815 | .809 |
+| 5. observation, start .5, mean over every 10th step | .536 | .710 | .751 |
+| 5. observation, start .5, mean over the episode ends | .547 | .726 | .770 |
+| 6. mechanism, start .5, mean over every 10th step | .509 | .616 | .480 |
+| 6. observation, start .5, mean over every 10th step | .539 | .716 | .757 |
+| 7. observation, start .019, mean over every step | .715 | .828 | .842 |
+| 7. observation, start .25, mean over every step | .599 | .755 | .794 |
+| 7. observation, start .5, mean over every step | .538 | .715 | .755 |
+| 9. observation, start .5, rates of exploration 8, mean over every step | .532 | .715 | .754 |
+| 9. the same, with F1 = 0 when both sets are empty | .516 | .681 | .715 |
+| 9. mechanism, start .5, rates of exploration 8, mean over every step | .504 | .618 | .483 |
+
+What the tries show.
+
+- With F1 after the last step, no setting is within .05 of all three cells. The observation model with start belief .5 is .12 to .14 too high, and higher still with a smaller start belief.
+- With the mean over the steps of a task, the observation model with start belief .5 is within .02 of all three cells. In exploration 9 the standard errors of the three means are .016, .013 and .011.
+- Close variants of that setting stay within .05 of the three cells. These are the mean over the episode ends, F1 = 0 when both sets are empty, and either way of measuring f. The mean over every step was taken because it needs no choice of a logging interval.
+- The mechanism model did not come near the three cells in any setting. With f measured on pairs with parents, coarse is at least .18 too high. With f measured on all pairs, fine comes out lowest.
+- In the row of exploration 9, held-out tasks are much higher than training tasks (.700 / .829 / .839 against .364 / .600 / .669). The reason is that beliefs are carried from task to task.
+- In total about 500 triples of cells were looked at (settings times the three groups of tasks). A fit of three numbers can be chance. The check for that is the comparison with group 2 numbers after the freeze.
+- The search stopped when that setting passed. No other setting was tried after it.
+
+Status. This entry is a record and chooses nothing. The choices are written into SPEC.md (A5, A8, A9) in their own commit. Before the freeze, the repository code has to give the row of exploration 9 again, .532 / .715 / .754.
