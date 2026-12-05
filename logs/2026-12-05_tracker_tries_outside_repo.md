@@ -460,3 +460,64 @@ last step              F1 = 0      | 0.486 / 0.601 / 0.543 | 0.593 / 0.728 / 0.6
 reference, observation, fixed-medium, seed 0, task values (mean over the steps, both empty = 1):
 0.411790 0.385777 0.755562 0.653117 0.795374 0.968571 1.000000 1.000000 1.000000 1.000000
 ```
+
+## Exploration 10
+
+Added on 5 December 2026 after the second look (see NOTES.md). The header of this file counts nine explorations. This is the tenth. It is a tuning try and a diagnostic. It uses only the run streams of A10.4 and the rates of exploration 8, so the repository code has to give its numbers again once it has the tracker. Trailing spaces of the output lines were removed.
+
+Notes of the script.
+
+```
+Exploration 10 (a tuning try and a diagnostic, to be logged in NOTES.md). Flat regime, group 1 numbers only.
+
+Why. After the record was stored, the columns for the training tasks alone and the held-out tasks alone were
+scanned too (before, only the all-ten-tasks column had been scanned for fits). In exploration 7 the row
+"observation, start belief .125, mean over every step" is within .02 of the three group 1 cells on the training
+tasks alone. This exploration repeats that row with the rates of exploration 8, next to the row of exploration 9.
+
+Setup as in exploration 9: seeds 0..29, flat regime, fixed level, uniform random pairs, run streams of A10.4,
+observation noise model, rates of exploration 8, F1 after every step, task value = mean over its 1,000 steps.
+Start beliefs: .5 and .125. Both sets empty counts as F1 = 1 (also shown: as 0).
+
+Diagnostic, not a candidate setting: the same runs with all beliefs set back to the start belief at the start
+of every task. P11 says beliefs are carried across tasks, so this reading is not on the table. It only tests the
+statement that held-out tasks score higher because beliefs are carried.
+```
+
+Output.
+
+```
+observation model, flat regime, rates of exploration 8. Cells: training / held-out / all
+start   beliefs   task value           both empty | coarse                | medium                | fine
+0.5     carried   mean over the steps  F1 = 1     | 0.364 / 0.700 / 0.532 | 0.600 / 0.829 / 0.715 | 0.669 / 0.839 / 0.754
+0.5     carried   mean over the steps  F1 = 0     | 0.356 / 0.677 / 0.516 | 0.566 / 0.796 / 0.681 | 0.630 / 0.800 / 0.715
+0.5     carried   last step            F1 = 1     | 0.527 / 0.793 / 0.660 | 0.808 / 0.872 / 0.840 | 0.865 / 0.879 / 0.872
+0.5     carried   last step            F1 = 0     | 0.507 / 0.760 / 0.633 | 0.754 / 0.839 / 0.797 | 0.805 / 0.839 / 0.822
+        start 0.5 coarse mean over the steps, F1 = 1: training 0.3640 (SEM 0.0159 over 150), held-out 0.6998 (SEM 0.0184 over 150)
+        start 0.5 medium mean over the steps, F1 = 1: training 0.6003 (SEM 0.0166 over 150), held-out 0.8290 (SEM 0.0161 over 150)
+        start 0.5 fine   mean over the steps, F1 = 1: training 0.6690 (SEM 0.0138 over 150), held-out 0.8393 (SEM 0.0152 over 150)
+0.125   carried   mean over the steps  F1 = 1     | 0.500 / 0.780 / 0.640 | 0.710 / 0.855 / 0.783 | 0.769 / 0.865 / 0.817
+0.125   carried   mean over the steps  F1 = 0     | 0.480 / 0.753 / 0.616 | 0.664 / 0.822 / 0.743 | 0.720 / 0.825 / 0.772
+0.125   carried   last step            F1 = 1     | 0.624 / 0.833 / 0.728 | 0.845 / 0.878 / 0.861 | 0.879 / 0.881 / 0.880
+0.125   carried   last step            F1 = 0     | 0.597 / 0.800 / 0.698 | 0.792 / 0.844 / 0.818 | 0.819 / 0.841 / 0.830
+        start 0.125 coarse mean over the steps, F1 = 1: training 0.5003 (SEM 0.0173 over 150), held-out 0.7796 (SEM 0.0169 over 150)
+        start 0.125 medium mean over the steps, F1 = 1: training 0.7097 (SEM 0.0152 over 150), held-out 0.8554 (SEM 0.0154 over 150)
+        start 0.125 fine   mean over the steps, F1 = 1: training 0.7693 (SEM 0.0130 over 150), held-out 0.8653 (SEM 0.0147 over 150)
+0.5     reset     mean over the steps  F1 = 1     | 0.256 / 0.275 / 0.265 | 0.479 / 0.512 / 0.495 | 0.581 / 0.597 / 0.589
+0.5     reset     mean over the steps  F1 = 0     | 0.250 / 0.271 / 0.260 | 0.457 / 0.497 / 0.477 | 0.547 / 0.576 / 0.561
+0.5     reset     last step            F1 = 1     | 0.422 / 0.463 / 0.442 | 0.770 / 0.789 / 0.780 | 0.854 / 0.869 / 0.861
+0.5     reset     last step            F1 = 0     | 0.402 / 0.449 / 0.426 | 0.724 / 0.769 / 0.746 | 0.800 / 0.829 / 0.815
+0.125   reset     mean over the steps  F1 = 1     | 0.378 / 0.405 / 0.391 | 0.599 / 0.624 / 0.612 | 0.693 / 0.704 / 0.699
+0.125   reset     mean over the steps  F1 = 0     | 0.364 / 0.393 / 0.378 | 0.567 / 0.605 / 0.586 | 0.652 / 0.677 / 0.664
+0.125   reset     last step            F1 = 1     | 0.538 / 0.587 / 0.562 | 0.828 / 0.840 / 0.834 | 0.878 / 0.877 / 0.877
+0.125   reset     last step            F1 = 0     | 0.511 / 0.560 / 0.536 | 0.775 / 0.813 / 0.794 | 0.818 / 0.837 / 0.827
+by task place, start .125, carried, mean over the steps, F1 = 1 (tasks 1 to 10):
+  coarse 0.381 0.404 0.504 0.577 0.634 0.740 0.751 0.756 0.815 0.835
+  medium 0.602 0.617 0.717 0.795 0.818 0.839 0.841 0.855 0.863 0.881
+  fine   0.682 0.696 0.796 0.817 0.855 0.876 0.833 0.870 0.873 0.874
+by task place, start .5, carried, mean over the steps, F1 = 1 (tasks 1 to 10):
+  coarse 0.274 0.273 0.360 0.428 0.485 0.619 0.679 0.663 0.759 0.778
+  medium 0.477 0.495 0.604 0.696 0.729 0.793 0.812 0.816 0.854 0.871
+  fine   0.573 0.574 0.692 0.730 0.776 0.823 0.808 0.835 0.864 0.866
+seconds 128
+```

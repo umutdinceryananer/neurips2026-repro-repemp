@@ -107,3 +107,41 @@ What the tries show.
 Status. This entry is a record and chooses nothing. The choices are written into SPEC.md (A5, A8, A9) in their own commit. Before the freeze, the repository code has to give the row of exploration 9 again, .532 / .715 / .754.
 
 Correction, 5 December 2026. The first version of this entry and the header of the log file said that no run was made in a high-noise cell or in the R-medium regime. That was wrong, and the coding agent noticed it while it stored the record. The rate measurements of explorations 3 and 8 used the high-noise cells, and exploration 8 ran in the R-medium and R-fine regimes. The sentence is corrected in both files. The header of the log file also said that the repository code has to give the numbers of all runs again. That holds for explorations 8 and 9 only, and the header now says so. Nothing else in the log file was changed. No tracker run, no F1 and no comparison with a group 2 or group 3 number was involved.
+
+### 5 December 2026, second look. A second setting fits, on the training tasks alone.
+
+Why. While the record was stored, the coding agent pointed out that the paper counts its results per split (P23) and that the fit above holds for the mean over all ten tasks. Until then only the column for all ten tasks had been scanned for fits. The columns for the training tasks alone and for the held-out tasks alone were now scanned too, and one more exploration was made. Only group 1 numbers were looked at, again in the flat regime only.
+
+What the scan of explorations 4 to 9 shows.
+
+- On the training tasks alone, one setting is within .02 of the three cells: observation model, start belief .125, mean of F1 over the steps of a task. Exploration 7 gives .504 / .709 / .770 for it.
+- On the held-out tasks alone, no setting is near the three cells. The closest one is .14 away in its worst cell.
+- On all ten tasks, the setting of the first entry (observation model, start belief .5) and its close variants stay the only ones.
+
+Exploration 10. It repeats both settings with the rates of exploration 8 and adds a diagnostic. Its full output is at the end of logs/2026-12-05_tracker_tries_outside_repo.md. The table gives the mean of F1 over the steps of a task, with F1 = 1 when both sets are empty.
+
+| Start belief | Tasks | coarse | medium | fine |
+|---|---|---|---|---|
+| Paper, Table 6, noise 0.5 | not stated | .520 | .708 | .753 |
+| .5 | training | .364 | .600 | .669 |
+| .5 | held-out | .700 | .829 | .839 |
+| .5 | all ten | .532 | .715 | .754 |
+| .125 | training | .500 | .710 | .769 |
+| .125 | held-out | .780 | .855 | .865 |
+| .125 | all ten | .640 | .783 | .817 |
+
+The standard errors over the 150 task values of a split are between .013 and .018.
+
+What follows.
+
+- Two readings fit the group 1 numbers, and these numbers cannot tell them apart. Reading A is start belief .5 with Table 6 read as the mean over all ten tasks. Reading B is start belief .125 with Table 6 read as the mean over the training tasks. The paper does not say which tasks Table 6 uses (page 22).
+- No tried setting fits if Table 6 is read as held-out F1.
+- The sentence of the first entry "No other setting was tried after it." was true when it was written. Exploration 10 came after it.
+
+Diagnostic of exploration 10. The first entry says that held-out tasks score higher because beliefs are carried from task to task. That had not been tested. With all beliefs set back to the start belief at the start of every task, training and held-out tasks come out almost equal (start belief .5: .256 / .479 / .581 against .275 / .512 / .597). So carried beliefs are the cause. The small rest fits the ceilings of exploration 2, which are .847 for training tasks and .866 for held-out tasks. Setting beliefs back is not a candidate setting, because P11 says that beliefs are carried.
+
+Three details that the first entry left open.
+
+- Edges are counted between pairs in both sets. The true edges are the edges between pairs whose two variables are shown by the task.
+- The true edges were the same at every level. No projection through the level (P22) was applied.
+- The prototype uses the condition ids of the repository: fixed-coarse 0, fixed-medium 1, fixed-fine 2.
