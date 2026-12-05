@@ -39,7 +39,7 @@ import math
 
 import numpy as np
 
-from repro_wu.checks import numpy_generator, whole_number
+from repro_wu.checks import known_name, numpy_generator, whole_number
 from repro_wu.graph import N_PAIRS
 from repro_wu.levels import LEVELS, X_MAX, X_MIN, level_bin
 from repro_wu.regimes import noise_sd
@@ -205,8 +205,7 @@ def _noisy(state, model, sd, rng, visible, set_pair) -> list[int]:
 def _check_inputs(state, model, sd, rng, visible, set_pair) -> tuple:
     """All inputs of noisy_values, checked, in the order of its arguments."""
     state = _check_state(state)
-    if not isinstance(model, str) or model not in NOISE_MODELS:
-        raise ValueError(f"unknown noise model {model!r}, expected one of {NOISE_MODELS}")
+    model = known_name(model, NOISE_MODELS, "noise model")
     sd = _check_sd(sd)
     rng = numpy_generator(rng)
     visible = _check_visible(visible)

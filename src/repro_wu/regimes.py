@@ -5,6 +5,7 @@ observation noise at each level (P7). How the noise enters a reading is A9.
 The regime id of a run is part of the spawn key of its run streams (A10.4).
 """
 
+from repro_wu.checks import known_name
 from repro_wu.levels import LEVELS
 
 # The regime names. The place of a name in this tuple is its regime id
@@ -26,7 +27,7 @@ def regime_id(name: str) -> int:
 
     Raises ValueError if name is not one of REGIMES.
     """
-    _check_name(name, REGIMES, "regime")
+    name = known_name(name, REGIMES, "regime")
     return REGIMES.index(name)
 
 
@@ -36,16 +37,6 @@ def noise_sd(regime: str, level: str) -> float:
     regime is one of REGIMES and level one of LEVELS. Returns a plain float.
     Raises ValueError for any other name.
     """
-    _check_name(regime, REGIMES, "regime")
-    _check_name(level, LEVELS, "level")
+    regime = known_name(regime, REGIMES, "regime")
+    level = known_name(level, LEVELS, "level")
     return float(NOISE_SD[regime][LEVELS.index(level)])
-
-
-def _check_name(name, names: tuple[str, ...], what: str) -> None:
-    """ValueError unless name is one of names.
-
-    Only text can be a name. A value that is not text, such as None, 2 or a
-    numpy array, is an unknown name too, and is never compared with the names.
-    """
-    if not isinstance(name, str) or name not in names:
-        raise ValueError(f"unknown {what} {name!r}, expected one of {names}")

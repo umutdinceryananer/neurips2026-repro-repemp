@@ -6,7 +6,7 @@ from fractions import Fraction
 import numpy as np
 import pytest
 
-from repro_wu.checks import numpy_generator, whole_number
+from repro_wu.checks import known_name, numpy_generator, whole_number
 
 NUMPY_INTEGER_TYPES = (
     np.int8, np.int16, np.int32, np.int64,
@@ -149,3 +149,82 @@ def test_numpy_generator_messages_name_the_value():
         numpy_generator(None)
     with pytest.raises(TypeError, match=r"^tasks stream "):
         numpy_generator(None, "tasks stream")
+
+
+# known_name. The names hold no paper facts, so these tests use colours.
+
+COLOURS = ("red", "green", "blue")
+
+
+class Label(str):
+    """A subclass of str."""
+
+
+class EqualsRed:
+    """Not text, but equal to "red", and it counts its comparisons."""
+
+    def __init__(self):
+        self.compared = 0
+
+    def __eq__(self, other):
+        self.compared += 1
+        return other == "red"
+
+    def __hash__(self):
+        return hash("red")
+
+
+def test_known_name_gives_back_a_plain_str():
+    for name in COLOURS:
+        out = known_name(name, COLOURS, "colour")
+        assert out == name and type(out) is str
+    for text in (np.str_("green"), Label("blue")):
+        out = known_name(text, COLOURS, "colour")
+        assert out == text and type(out) is str
+
+
+@pytest.mark.parametrize(
+    "bad", ["Red", "RED", " red", "red ", "r ed", "", "re", "redd", "purple", "red,green"]
+)
+def test_known_name_unknown_text(bad):
+    with pytest.raises(ValueError, match=r"^unknown colour "):
+        known_name(bad, COLOURS, "colour")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        None, 0, 2, True, np.True_, 2.0, np.int64(1), b"red", bytearray(b"red"),
+        ["red"], ("red",), {"red"}, {"red": 1},
+        np.array("red"), np.array(["red"]), np.array(["red", "green"]),
+    ],
+)
+def test_known_name_refuses_what_is_not_text(bad):
+    with pytest.raises(ValueError, match=r"^unknown colour "):
+        known_name(bad, COLOURS, "colour")
+
+
+def test_known_name_compares_nothing_that_is_not_text():
+    # Equal to "red", but not text: refused before any comparison.
+    spy = EqualsRed()
+    assert spy == "red" and spy.compared == 1
+    with pytest.raises(ValueError, match=r"^unknown colour "):
+        known_name(spy, COLOURS, "colour")
+    assert spy.compared == 1
+    # A numpy array of "red" compares equal to "red" too, and is refused.
+    assert np.array("red") == "red"
+    with pytest.raises(ValueError):
+        known_name(np.array("red"), COLOURS, "colour")
+
+
+def test_known_name_message():
+    with pytest.raises(ValueError) as info:
+        known_name("purple", COLOURS, "colour")
+    assert str(info.value) == "unknown colour 'purple', expected one of ('red', 'green', 'blue')"
+    with pytest.raises(ValueError, match=r"^unknown noise model None, expected one of "):
+        known_name(None, ("mechanism",), "noise model")
+
+
+def test_known_name_without_names_knows_no_name():
+    with pytest.raises(ValueError):
+        known_name("red", (), "colour")

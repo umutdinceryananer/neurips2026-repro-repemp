@@ -7,6 +7,11 @@ A whole number here is a Python int or a numpy integer. bool is refused,
 although Python counts it as an int, and so is every float, even a whole one
 such as 3.0. levels.py follows a different rule: it checks whole arrays and
 accepts whole floats, so it keeps its own check.
+
+A name here is text that is one of a given tuple of names. levels.py and
+graph.py keep their own name checks: known_name would raise ValueError where
+level_bin now raises TypeError, for a name that cannot be hashed, and it
+would refuse a numpy array that pair_index now takes as a property name.
 """
 
 import numpy as np
@@ -52,3 +57,20 @@ def numpy_generator(rng, what: str = "rng") -> np.random.Generator:
     if not isinstance(rng, np.random.Generator):
         raise TypeError(f"{what} must be a numpy Generator, got {type(rng).__name__}")
     return rng
+
+
+def known_name(name, names: tuple[str, ...], what: str) -> str:
+    """Return name as a plain str, after checking that it is one of names.
+
+    names is the tuple of the allowed names, and what names the kind of name
+    in the error message. A name must be text and match exactly: case and
+    spaces count. numpy text (numpy.str_) is text.
+
+    Raises ValueError for any other value. A value that is not text, such as
+    None, 2 or a numpy array, is an unknown name too, and it is refused
+    before it is compared with the names: a numpy array would otherwise
+    compare equal to a name element by element.
+    """
+    if not isinstance(name, str) or name not in names:
+        raise ValueError(f"unknown {what} {name!r}, expected one of {names}")
+    return str(name)
