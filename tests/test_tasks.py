@@ -38,8 +38,18 @@ def make(seed):
 
 @pytest.fixture(scope="module")
 def all_tasks():
-    """Tasks of the seeds 0 to 1999. The list index is the seed."""
-    return [make(seed) for seed in range(2000)]
+    """Tasks of the seeds 0 to 199. The list index is the seed."""
+    return [make(seed) for seed in range(200)]
+
+
+@pytest.fixture(scope="module")
+def pooled_tasks():
+    """Tasks of the seeds 2000 to 3999, for the tests that pool them.
+
+    The pool leaves out the seeds 1000 to 1039. Their worlds are the
+    measurement worlds, which only the measuring script uses (A10.9).
+    """
+    return [make(seed) for seed in range(2000, 4000)]
 
 
 def test_constants():
@@ -147,22 +157,22 @@ def test_pinned_tasks_of_seed_0():
     assert make(0) == SEED_0_TASKS
 
 
-def test_each_size_is_23_to_27_percent_seeds_0_to_1999(all_tasks):
-    sizes = [len(task) for ts in all_tasks for task in ts]
+def test_each_size_is_23_to_27_percent_seeds_2000_to_3999(pooled_tasks):
+    sizes = [len(task) for ts in pooled_tasks for task in ts]
     for size in (4, 5, 6, 7):
         assert 0.23 <= sizes.count(size) / len(sizes) <= 0.27, size
 
 
-def test_each_variable_in_45_to_65_percent_of_first_tasks_seeds_0_to_1999(all_tasks):
+def test_each_variable_in_45_to_65_percent_of_first_tasks_seeds_2000_to_3999(pooled_tasks):
     for v in range(10):
-        share = sum(v in ts[0] for ts in all_tasks) / len(all_tasks)
+        share = sum(v in ts[0] for ts in pooled_tasks) / len(pooled_tasks)
         assert 0.45 <= share <= 0.65, v
 
 
-def test_later_task_keeps_40_to_55_percent_on_average_seeds_0_to_1999(all_tasks):
+def test_later_task_keeps_40_to_55_percent_on_average_seeds_2000_to_3999(pooled_tasks):
     shares = [
         len(set(task) & set(before)) / len(before)
-        for ts in all_tasks
+        for ts in pooled_tasks
         for before, task in zip(ts, ts[1:])
     ]
     assert 0.40 <= sum(shares) / len(shares) <= 0.55

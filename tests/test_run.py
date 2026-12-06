@@ -10,6 +10,7 @@ import pytest
 
 import repro_wu.run as run_module
 from repro_wu.conditions import Condition, fixed_level, random_pair
+from repro_wu.levels import LEVELS
 from repro_wu.readings import NOISE_MODELS
 from repro_wu.regimes import REGIMES
 from repro_wu.run import run
@@ -181,6 +182,96 @@ def test_two_conditions_give_different_records():
     # Not only the level: the condition id gives other streams (A10.4).
     assert [r.pair for r in coarse] != [r.pair for r in medium]
     assert [r.value for r in coarse] != [r.value for r in medium]
+
+
+# A10.6. Runs that differ only in the tracker variant may choose other levels
+# and pairs, but they get the same value at every step and the same draws
+# behind every reading. There is no tracker yet, so rule pairs that choose
+# differently stand in for the variants, all under the id of one condition.
+# The four cases cover every regime, both noise models and all three ids.
+A10_6_CASES = [
+    (0, "flat", "mechanism", "fixed-coarse"),
+    (1, "R-coarse", "observation", "fixed-medium"),
+    (2, "R-medium", "mechanism", "fixed-fine"),
+    (0, "R-fine", "observation", "fixed-medium"),
+]
+
+
+class RecordingNormals(np.random.Generator):
+    """A numpy Generator that keeps a copy of every standard_normal draw.
+
+    It draws from the bit generator it is given, so it gives the same
+    numbers as the Generator it stands in for.
+    """
+
+    def __init__(self, bit_generator, draws):
+        super().__init__(bit_generator)
+        self.draws = draws
+
+    def standard_normal(self, *args, **kwargs):
+        z = super().standard_normal(*args, **kwargs)
+        self.draws.append(np.copy(z))
+        return z
+
+
+def choosing_rules(level):
+    """Four (level rule, pair rule) pairs that choose differently.
+
+    "own" is the pair of the fixed-level condition of this level. The other
+    three pick other levels and pairs, and they make other numbers of draws
+    on the choices stream: two in every step, one to four, or none.
+    """
+    other = LEVELS[(LEVELS.index(level) + 1) % 3]
+    count = [0]
+
+    def counting_level(rng, visible, beliefs):
+        count[0] += 1
+        rng.random(int(rng.integers(0, 4)))
+        return LEVELS[count[0] // 3 % 3]
+
+    def counting_pair(rng, visible, level, beliefs):
+        return visible[count[0] * 7 % len(visible)]
+
+    return {
+        "own": (fixed_level(level), random_pair),
+        "uniform": (lambda rng, visible, beliefs: uniform_level(rng),
+                    lambda rng, visible, level, beliefs: uniform_pair(rng, visible)),
+        "counting": (counting_level, counting_pair),
+        "silent": (lambda rng, visible, beliefs: other,
+                   lambda rng, visible, level, beliefs: visible[0]),
+    }
+
+
+@pytest.mark.parametrize(("seed", "regime", "model", "name"), A10_6_CASES)
+def test_rules_that_choose_differently_get_the_same_values_and_noise_draws(
+    monkeypatch, seed, regime, model, name
+):
+    world = world_of(seed)
+    condition_id = {n: c for n, c, _ in FIXED}[name]
+    results = {}
+    for label, (level_rule, pair_rule) in choosing_rules(LEVEL_OF[name]).items():
+        swapped = Condition(condition_id, name, level_rule, pair_rule)
+        draws = []
+
+        def recording_streams(*key, draws=draws):
+            streams = run_streams(*key)
+            return streams._replace(noise=RecordingNormals(streams.noise.bit_generator, draws))
+
+        monkeypatch.setattr(run_module, "condition", lambda _, swapped=swapped: swapped)
+        monkeypatch.setattr(run_module, "run_streams", recording_streams)
+        records = [c[3] for c in collect(world, regime, model, name, episodes=2, steps=20)]
+        # One draw for each of the two readings of a step (A10.7).
+        assert len(draws) == 2 * len(records) == 2 * 10 * 2 * 20, label
+        results[label] = (records, draws)
+
+    own_records, own_draws = results["own"]
+    for label, (records, draws) in results.items():
+        assert [r.value for r in records] == [r.value for r in own_records], label
+        assert all(np.array_equal(a, b) for a, b in zip(draws, own_draws, strict=True)), label
+        if label != "own":
+            # The rules did choose differently.
+            assert any(r.level != o.level for r, o in zip(records, own_records)), label
+            assert any(r.pair != o.pair for r, o in zip(records, own_records)), label
 
 
 @pytest.mark.parametrize(("name", "model"), list(DIGESTS))

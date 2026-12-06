@@ -5,9 +5,12 @@ numpy Generator gives can change between numpy versions, so the numpy
 version is pinned in requirements.lock (A10.8).
 
 The world streams have the spawn keys (0, i) and the run streams the spawn
-keys (1, regime id, condition id, i). The first number of the key keeps the
-two kinds apart and the ids keep the runs apart, so runs share no random
-draws, with each other or with the worlds (A10.6).
+keys (1, regime id, condition id, i), with the seed as entropy. The first
+number of the key keeps the two kinds apart, so a run shares no random draw
+with a world. Two runs with a different seed, regime or condition share no
+random draws either (A10.6). The noise model and the tracker variant are not
+part of the key (A10.4), so runs that differ only in those start from the
+same streams. This is wanted (A10.6).
 """
 
 from typing import NamedTuple
@@ -69,7 +72,7 @@ def run_streams(
 ) -> RunStreams:
     """Return new random streams for one run (A10.4).
 
-    A run is one seed, one regime and one condition, with all ten tasks in
+    A run has one seed, one regime and one condition, with all ten tasks in
     order. A numpy SeedSequence with entropy = seed and spawn_key =
     (1, regime_id, condition_id) is spawned into three child sequences:
     observation noise, intervention values, choices of the learner, in this

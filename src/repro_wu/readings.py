@@ -7,14 +7,18 @@ chosen level in the regime of the run (P7). The learner sees the level bin
 (P5) of the noisy value of each visible pair (A9.4). A reading never changes
 the stored state (A9.3).
 
-One setting chooses between two noise models (A9.6):
+One setting chooses between two noise models (A9.6). The default is
+"observation" (A9.5), kept in DEFAULT_NOISE_MODEL. Until 5 December 2026 it
+was "mechanism" (A9.8). No function takes the model as a default argument:
+every caller names it.
 
-- "mechanism" (A9.2), the default. A noisy copy of the whole state is
-  computed in graph order, hidden pairs included, with the noise inside the
-  mechanisms of P4. A pair without parents keeps its stored value, and so
-  does the pair that was set, in the reading after the intervention.
-- "observation" (A9.5). The mechanisms add no noise. Every visible pair gets
-  its own noise, also a pair without parents and the pair that was set.
+- "mechanism" (A9.2). A noisy copy of the whole state is computed in graph
+  order, hidden pairs included, with the noise inside the mechanisms of P4.
+  A pair without parents keeps its stored value, and so does the pair that
+  was set, in the reading after the intervention.
+- "observation" (A9.5), the default. The mechanisms add no noise. Every
+  visible pair gets its own noise, also a pair without parents and the pair
+  that was set.
 
 mechanism_values and observation_values draw nothing. They take the noise
 values eps as an argument. noisy_values draws eps, and reading turns the
@@ -45,8 +49,13 @@ from repro_wu.levels import LEVELS, X_MAX, X_MIN, level_bin
 from repro_wu.regimes import noise_sd
 from repro_wu.state import State, round_clip
 
-# The noise models, the default first (A9.2, A9.5, A9.6).
+# The noise models (A9.2, A9.5, A9.6). The order is kept as it was when
+# "mechanism" was the default, because tests that go through the models in
+# order depend on it. It does not say which model is the default.
 NOISE_MODELS = ("mechanism", "observation")
+
+# The default noise model (A9.5, A9.8).
+DEFAULT_NOISE_MODEL = "observation"
 
 # The level bin (P5) of every state value from 1 to 16, for each level,
 # taken once from level_bin. A reading looks its bins up here, which is much

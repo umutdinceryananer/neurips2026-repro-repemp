@@ -9,6 +9,7 @@ import pytest
 from repro_wu.graph import Edge, Graph, make_graph
 from repro_wu.levels import LEVELS, N_BINS, level_bin
 from repro_wu.readings import (
+    DEFAULT_NOISE_MODEL,
     NOISE_MODELS,
     check_state,
     check_visible,
@@ -192,8 +193,11 @@ def drew_nothing(rng):
     return rng.random() == fresh_rng().random()
 
 
-def test_noise_models_the_default_first():
+def test_noise_models_and_the_default():
+    # A9.5, A9.8. The order of the two names is kept, so it does not put the
+    # default first.
     assert NOISE_MODELS == ("mechanism", "observation")
+    assert DEFAULT_NOISE_MODEL == "observation"
 
 
 # The hand-made example

@@ -50,8 +50,18 @@ def make(seed):
 
 @pytest.fixture(scope="module")
 def all_initial_states():
-    """Initial states of the seeds 0 to 1999. The list index is the seed."""
-    return [make(seed) for seed in range(2000)]
+    """Initial states of the seeds 0 to 199. The list index is the seed."""
+    return [make(seed) for seed in range(200)]
+
+
+@pytest.fixture(scope="module")
+def pooled_initial_states():
+    """Initial states of the seeds 2000 to 3999, for the tests that pool them.
+
+    The pool leaves out the seeds 1000 to 1039. Their worlds are the
+    measurement worlds, which only the measuring script uses (A10.9).
+    """
+    return [make(seed) for seed in range(2000, 4000)]
 
 
 @pytest.fixture(scope="module")
@@ -73,9 +83,9 @@ def test_same_seed_same_initial_states(all_initial_states):
         assert make(seed) == all_initial_states[seed], seed
 
 
-def test_the_ten_initial_states_of_a_seed_all_differ_seeds_0_to_1999(all_initial_states):
+def test_the_ten_initial_states_of_a_seed_all_differ_seeds_2000_to_3999(pooled_initial_states):
     # Stronger than "not all the same": no two tasks share an initial state.
-    for seed, states in enumerate(all_initial_states):
+    for seed, states in enumerate(pooled_initial_states, start=2000):
         assert len(set(states)) == 10, seed
 
 
@@ -92,8 +102,8 @@ def test_draw_layout_seeds_0_to_29():
         assert used.random() == next_after_draw, seed
 
 
-def test_each_value_is_within_0_003_of_1_16_seeds_0_to_1999(all_initial_states):
-    counts = np.bincount(np.array(all_initial_states).ravel(), minlength=17)
+def test_each_value_is_within_0_003_of_1_16_seeds_2000_to_3999(pooled_initial_states):
+    counts = np.bincount(np.array(pooled_initial_states).ravel(), minlength=17)
     total = 2000 * 10 * 30
     # 17 bins and none for 0: every value lies in 1..16.
     assert len(counts) == 17 and counts[0] == 0 and counts.sum() == total

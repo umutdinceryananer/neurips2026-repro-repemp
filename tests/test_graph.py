@@ -39,8 +39,18 @@ def as_tuples(g):
 
 @pytest.fixture(scope="module")
 def graphs():
-    """Graphs of the seeds 0 to 1999. The list index is the seed."""
-    return [make(seed) for seed in range(2000)]
+    """Graphs of the seeds 0 to 199. The list index is the seed."""
+    return [make(seed) for seed in range(200)]
+
+
+@pytest.fixture(scope="module")
+def pooled_graphs():
+    """Graphs of the seeds 2000 to 3999, for the tests that pool them.
+
+    The pool leaves out the seeds 1000 to 1039. Their worlds are the
+    measurement worlds, which only the measuring script uses (A10.9).
+    """
+    return [make(seed) for seed in range(2000, 4000)]
 
 
 def test_constants():
@@ -209,31 +219,31 @@ def test_pinned_graph_of_seed_0():
     assert as_tuples(g) == list(SEED_0_EDGES)
 
 
-def test_edge_rate_seeds_0_to_1999(graphs):
-    n_edges = sum(len(g.edges) for g in graphs)
+def test_edge_rate_seeds_2000_to_3999(pooled_graphs):
+    n_edges = sum(len(g.edges) for g in pooled_graphs)
     assert abs(n_edges / (2000 * 45) - 0.25) <= 0.01
 
 
-def test_share_of_strong_child_properties_seeds_0_to_1999(graphs):
-    edges = [e for g in graphs for e in g.edges]
+def test_share_of_strong_child_properties_seeds_2000_to_3999(pooled_graphs):
+    edges = [e for g in pooled_graphs for e in g.edges]
     share = sum(e.child_property == "strong" for e in edges) / len(edges)
     assert abs(share - 2 / 3) <= 0.02
 
 
-def test_share_of_negative_weights_seeds_0_to_1999(graphs):
-    edges = [e for g in graphs for e in g.edges]
+def test_share_of_negative_weights_seeds_2000_to_3999(pooled_graphs):
+    edges = [e for g in pooled_graphs for e in g.edges]
     share = sum(e.weight < 0 for e in edges) / len(edges)
     assert abs(share - 1 / 9) <= 0.015
 
 
-def test_mean_size_seeds_0_to_1999(graphs):
-    edges = [e for g in graphs for e in g.edges]
+def test_mean_size_seeds_2000_to_3999(pooled_graphs):
+    edges = [e for g in pooled_graphs for e in g.edges]
     mean = sum(abs(e.weight) for e in edges) / len(edges)
     assert abs(mean - 0.675) <= 0.005
 
 
-def test_each_variable_first_in_7_to_13_percent_seeds_0_to_1999(graphs):
-    firsts = [g.order[0] for g in graphs]
+def test_each_variable_first_in_7_to_13_percent_seeds_2000_to_3999(pooled_graphs):
+    firsts = [g.order[0] for g in pooled_graphs]
     for v in range(10):
         assert 0.07 <= firsts.count(v) / 2000 <= 0.13, v
 

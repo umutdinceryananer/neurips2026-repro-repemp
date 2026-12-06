@@ -1,6 +1,6 @@
 """The loop of a run (SPEC.md A4.1, A4.6, A2.7, A10.4 to A10.7, P8).
 
-A run is one seed, one regime and one condition, with the ten tasks of the
+A run has one seed, one regime and one condition, with the ten tasks of the
 seed in order (A10.4, A4.1). Its three streams are run_streams(world.seed,
 regime id, condition id). They go on from step to step, from episode to
 episode and from task to task: nothing restarts them.
