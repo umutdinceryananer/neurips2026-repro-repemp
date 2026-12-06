@@ -145,3 +145,13 @@ Three details that the first entry left open.
 - Edges are counted between pairs in both sets. The true edges are the edges between pairs whose two variables are shown by the task.
 - The true edges were the same at every level. No projection through the level (P22) was applied.
 - The prototype uses the condition ids of the repository: fixed-coarse 0, fixed-medium 1, fixed-fine 2.
+
+## Check results
+
+### 6 December 2026. Rates of A5.5 and the check count of A5.8.
+
+The script scripts/measure_rates.py measured the twelve cells of A5.5 on the measurement worlds, seeds 1000 to 1039 (A10.9). The first run, logs/20261206T004040Z_measure_rates.log, found COUNTS empty. Its counts were copied from that log into COUNTS in src/repro_wu/rates.py. The second run, logs/20261206T004926Z_measure_rates.log, gave the same counts in all twelve cells.
+
+All twelve cells equal exploration 8 (logs/2026-12-05_tracker_tries_outside_repo.md). The cases are the same, and changes / cases gives the printed d and f in every digit.
+
+Check count of A5.8 on the same worlds: 1833 effects among 90036 candidates, a share of .0204 (0.02035852325736372 in both logs). The start belief stays at the fixed .019, and the count changes no setting (A5.8).

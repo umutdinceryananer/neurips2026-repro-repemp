@@ -86,8 +86,8 @@ def run_streams(
 
     seed is checked as in world_streams. regime_id is the place of the
     regime in regimes.REGIMES (A10.5), a whole number from 0 to 3.
-    condition_id is a whole number, 0 or larger. Condition ids will come
-    from one table in the code (A10.5), which is not written yet.
+    condition_id is a whole number, 0 or larger. The ids of the conditions
+    are kept in one table, conditions.CONDITIONS (A10.5).
 
     Raises TypeError if an input is not a whole number (None, True, a float,
     text, ...) and ValueError if it is out of range.

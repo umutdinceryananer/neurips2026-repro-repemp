@@ -1,0 +1,30 @@
+name: measure_rates
+command: scripts/measure_rates.py
+seeds: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039]
+settings: {"cells (level, noise, regime)": [["coarse", 0.5, "flat"], ["medium", 0.5, "flat"], ["fine", 0.5, "flat"], ["coarse", 2.0, "R-medium"], ["medium", 2.0, "R-fine"], ["fine", 3.0, "R-medium"]], "check count": "A5.8, every task of every seed", "episodes per task": 10, "noise models": ["mechanism", "observation"], "runs": "one plain run per cell and seed, fixed-level condition of the level, uniform random pairs (A5.5, A12)", "steps per episode": 100}
+git commit: 35cefe10a610bbde12f3cdd1cc861223ea4b59b7 (uncommitted changes)
+python: 3.14.3
+numpy: 2.5.5
+start: 2026-12-06T00:40:40Z
+--- output ---
+Rates of A5.5 and the check count of A5.8 on the measurement worlds (A10.9).
+Seeds 1000 to 1039, 10 episodes of 100 steps per task.
+COUNTS in src/repro_wu/rates.py is empty, so no cell can be compared with it.
+model       level  noise regime   | changes d  cases d | changes f  cases f | d                    f                      | COUNTS        | seconds
+mechanism   coarse   0.5 flat     |     16276    75161 |     50113  5181097 | 0.21654847593831908  0.00967227596781145    | not in COUNTS |    44.4
+mechanism   medium   0.5 flat     |     36608    74879 |    148314  5181659 | 0.4888954179409447   0.02862287927476509    | not in COUNTS |    43.6
+mechanism   fine     0.5 flat     |     51510    75133 |    339806  5181013 | 0.6855842306310144   0.06558678775752927    | not in COUNTS |    40.7
+mechanism   coarse   2.0 R-medium |     18790    75526 |    198099  5180401 | 0.24878849667664116  0.038240089908097845   | not in COUNTS |    43.4
+mechanism   medium   2.0 R-fine   |     39416    74678 |    531081  5181549 | 0.527812742708696    0.10249464011630499    | not in COUNTS |    41.8
+mechanism   fine     3.0 R-medium |     54373    74893 |    941108  5181483 | 0.7260091063250237   0.18162908186710253    | not in COUNTS |    40.9
+observation coarse   0.5 flat     |     16406    75161 |    172198  5181097 | 0.21827809635316187  0.033235818592085804   | not in COUNTS |    40.5
+observation medium   0.5 flat     |     36411    74879 |    514766  5181659 | 0.4862645067375366   0.09934385879117094    | not in COUNTS |    44.1
+observation fine     0.5 flat     |     51496    75133 |   1200739  5181013 | 0.6853978944005963   0.23175757327765825    | not in COUNTS |    39.3
+observation coarse   2.0 R-medium |     18657    75526 |    716696  5180401 | 0.24702751370389006  0.1383475912385933     | not in COUNTS |    39.8
+observation medium   2.0 R-fine   |     39766    74678 |   2013154  5181549 | 0.5324995313211388   0.388523586286649      | not in COUNTS |    35.7
+observation fine     3.0 R-medium |     56899    74893 |   3724379  5181483 | 0.7597372251078205   0.7187863011419704     | not in COUNTS |    36.4
+Check count of A5.8: effects 1833, candidates 90036, share 0.02035852325736372. The start belief stays at the fixed .019.
+--- end ---
+status: ok
+end: 2026-12-06T00:48:51Z
+seconds: 491.2

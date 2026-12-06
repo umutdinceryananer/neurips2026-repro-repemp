@@ -166,6 +166,32 @@ def test_parents_in_graph_order(seed):
     assert state.pairs_with_parents == tuple(p for p in graph.pair_order() if expected[p])
 
 
+@pytest.mark.parametrize("seed", range(30))
+def test_downstream_in_graph_order(seed):
+    graph = make_graph(world_streams(seed).graph)
+    state = State(graph, [8] * 30)
+    place = {p: i for i, p in enumerate(graph.pair_order())}
+    expected = downstream_from_edges(graph)
+    for p in range(30):
+        below = state.downstream[p]
+        assert set(below) == expected[p], p
+        assert len(below) == len(set(below)), p
+        assert [place[q] for q in below] == sorted(place[q] for q in below), p
+        assert p not in below, p
+
+
+def test_downstream_of_the_hand_made_example():
+    state = State(EXAMPLE_GRAPH, [8] * 30)
+    # The chain V1.s -> V2.s -> V4.s -> V5.w and the two children of V1.s.
+    assert state.downstream[V1S] == (V2S, V3S, V3W, V4S, V5W)
+    assert state.downstream[V2S] == (V3W, V4S, V5W)
+    assert state.downstream[V4S] == (V5W,)
+    # V3.s has no child in this graph, weak and noise pairs never have one
+    # (A1.2), and V5.w ends the chain. Pairs 1 and 2 are V1.w and V1.n.
+    for p in (V3S, V3W, V3N, V5W, 1, 2):
+        assert state.downstream[p] == (), p
+
+
 def test_parents_follow_graph_order_not_pair_index():
     # Seed 0: V3.strong (pair 6) has the parents V2.strong, V10.strong and
     # V6.strong (pairs 3, 27, 15), which come in this order in its graph order.

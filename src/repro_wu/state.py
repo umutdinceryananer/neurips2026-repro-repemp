@@ -122,6 +122,17 @@ class State:
         return self._pairs_with_parents
 
     @property
+    def downstream(self) -> tuple[tuple[int, ...], ...]:
+        """For each pair index, the pairs downstream of it, in graph order.
+
+        q is downstream of p if a chain of edges leads from p to q, also
+        through variables that a task does not show (A2.5, A5.5). These are
+        the pairs that intervene computes again. No pair is downstream of
+        itself.
+        """
+        return self._downstream
+
+    @property
     def x(self) -> np.ndarray:
         """Values of the 30 pairs, by pair index. A copy."""
         return self._x.copy()
