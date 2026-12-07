@@ -146,6 +146,82 @@ Three details that the first entry left open.
 - The true edges were the same at every level. No projection through the level (P22) was applied.
 - The prototype uses the condition ids of the repository: fixed-coarse 0, fixed-medium 1, fixed-fine 2.
 
+### 7 December 2026. The rules (A6, A7, A13, A14). Tries made outside the repository.
+
+What was looked at. Only the group 1 numbers for the rules, which are the flat, R-coarse and R-fine columns of Table 7. No score and no run was computed in code for R-medium. The prototype refuses that regime.
+
+| Rule of Table 7 | flat | R-coarse | R-fine |
+|---|---|---|---|
+| RepEmp | .02 / .02 / .97 | .02 / .08 / .91 | .02 / .02 / .97 |
+| EnvEmp | .02 / .02 / .97 | .02 / .02 / .97 | .02 / .02 / .97 |
+| InfoGain | .34 / .33 / .33 | .34 / .33 / .33 | .33 / .33 / .33 |
+
+What else was known. These points are written down because they cannot be undone.
+
+- The planning assistant knows the claim, as everyone who reads CLAUDE.md does.
+- It read page 22 of the paper. One sentence there says how EnvEmp and InfoGain spread their choices over the levels in all regimes, R-medium included. A14 does not need that sentence. The three group 1 columns of Table 7 already show equal shares.
+- While the form of the RepEmp score was chosen, the assistant worked out by hand that the two readings of A6.5 prefer different levels in R-medium for a "noise-aware" learner. Reading "width" prefers fine there and reading "half" prefers medium. For this reason no reading was chosen. Both are run as conditions of their own (A16), and the verdict rule will say how they are read.
+
+Choices and their reasons.
+
+1. eps = .05 (A7.3). The lowest share in the three columns is .02 and the highest is .97. With eps = .05 a level that never has the highest score gets .017, and a level that always has it gets .967.
+2. InfoGain (A14). Its shares are one third per level in all three columns. A rule that takes the highest score has such shares only when its scores tie. So the chance of detection is taken as the same at the three levels.
+3. RepEmp (A6). The table gives s(l) of A6.8 for coarse / medium / fine. A "noise-blind" learner has the values of the last column in every regime.
+
+| Reading | flat | R-coarse | R-fine | noise 0.5 at every level |
+|---|---|---|---|---|
+| width | 2.000 / 6.000 / 13.996 | 2.000 / 5.467 / 7.043 | 1.999 / 5.467 / 13.996 | 2.000 / 6.000 / 13.996 |
+| half | 2.000 / 5.998 / 12.933 | 2.000 / 3.677 / 3.767 | 1.734 / 3.677 / 12.933 | 2.000 / 5.998 / 12.933 |
+
+   In all three regimes and with both readings, fine has the highest score. This agrees with the RepEmp row of Table 7, where fine has .97, .91 and .97.
+4. Exploration for the pair (A7.3). The paper has no number for it. Exploration 11 below was run with and without it.
+
+Forms of the RepEmp score that were looked at and dropped. They were worked out by hand with rough numbers, not in code.
+
+- One channel from the bin that the learner asks for to the bin that it sees at level l. In R-coarse this form prefers coarse, where Table 7 has fine at .91. Dropped with group 1.
+- One channel over all goals, with a score of mean reliability times log2 of the number of goals. In R-coarse this form prefers medium. Dropped with group 1.
+- The expected number of goals that are reached, which is the sum of r in place of the sum of C(r). It also has fine on top in the three regimes. It was not taken, because the paper defines the score as a mutual information.
+
+Exploration 11. Seeds 0 to 4, the regimes flat, R-coarse and R-fine, all six tracker variants, the pair chosen by EnvEmp (A13). Two level rules stand in for the rules of A6 and A14. One gives fine the highest score at every step, as A6 does in these regimes while n is 1 or more. The other is the uniform random rule. The table gives the share of the visible pairs of a task that were set at least once, as the range over the six variants.
+
+| Regime | Level rule | Without exploration for the pair | With exploration for the pair |
+|---|---|---|---|
+| flat | fine at .967 | .32 to .63 | .96 to .98 |
+| flat | uniform | .29 to .62 | .96 to .98 |
+| R-coarse | fine at .967 | .06 to .48 | .94 to .98 |
+| R-coarse | uniform | .06 to .70 | .95 to .99 |
+| R-fine | fine at .967 | .31 to .65 | .94 to .97 |
+| R-fine | uniform | .07 to .66 | .95 to .98 |
+
+Without exploration for the pair the learner stays on a few pairs. This is why A7.3 uses eps for the pair too.
+
+Exploration 12. The same seeds and regimes, with the level rules of A6 and A14 as they are written in SPEC.md and with exploration for both choices. The table gives the shares of coarse, medium and fine as the range over the six variants.
+
+| Level rule | Regime | Table 7 | coarse | medium | fine |
+|---|---|---|---|---|---|
+| RepEmp "width" | flat | .02 / .02 / .97 | .028 to .036 | .028 to .037 | .927 to .944 |
+| RepEmp "width" | R-coarse | .02 / .08 / .91 | .017 to .020 | .016 to .020 | .959 to .967 |
+| RepEmp "width" | R-fine | .02 / .02 / .97 | .024 to .038 | .024 to .039 | .923 to .952 |
+| RepEmp "half" | flat | .02 / .02 / .97 | .029 to .035 | .029 to .035 | .931 to .942 |
+| RepEmp "half" | R-coarse | .02 / .08 / .91 | .016 to .020 | .015 to .021 | .959 to .968 |
+| RepEmp "half" | R-fine | .02 / .02 / .97 | .025 to .042 | .024 to .042 | .916 to .951 |
+| InfoGain | flat | .34 / .33 / .33 | .333 to .333 | .335 to .336 | .331 to .332 |
+| InfoGain | R-coarse | .34 / .33 / .33 | .332 to .333 | .331 to .331 | .336 to .336 |
+| InfoGain | R-fine | .33 / .33 / .33 | .334 to .336 | .332 to .333 | .332 to .334 |
+
+What the two explorations show.
+
+- InfoGain has one third per level, as in Table 7.
+- RepEmp has fine on top in all three regimes, as in Table 7. In flat and R-fine its share of fine is .92 to .95 where Table 7 has .97. The cause is A6.9. In a task without a learned edge among the visible pairs, n is 0, the three scores tie, and the level is drawn uniformly.
+- In R-coarse Table 7 has .08 for medium. Ours has about .02. Our score does not depend on the beliefs while n is 1 or more. The score of the paper seems to depend on them.
+- The F1 values of these runs are in the log. They were not compared with any number of the paper.
+
+A note on rule 4. A run that produces a group 3 number is a run in R-medium of a condition of A16 whose F1 or level shares are computed. Tests that only step through R-medium with stand-in rules, and compute neither, are not such runs. The coding agent asked for this to be said.
+
+Limits of this record. The prototype is not in the repository. It computes a belief with the exp of numpy, where A13.6 names the exp of the math module, so its runs need not agree with the repository in every digit. The full output of explorations 11 and 12 is in logs/2026-12-07_rule_tries_outside_repo.md.
+
+Status. This entry records the tries (rule 1). The choices are written into SPEC.md (A6, A7, A13, A14, A16) in their own commit. The rules are frozen by a later commit, after the check runs in flat, R-coarse and R-fine.
+
 ## Reductions and deviations
 
 Where this work does less than the paper, or does it in another way. Each point names the entry of SPEC.md that holds the detail.
