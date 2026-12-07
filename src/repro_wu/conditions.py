@@ -1,4 +1,4 @@
-"""The conditions of the experiment and their rules (SPEC.md P15, A10.5, A12).
+"""The conditions of the experiment and their rules (SPEC.md P15, A10.5, A12, A16).
 
 A condition pairs one level rule with one intervention rule (P15).
 
@@ -7,8 +7,9 @@ level_rule(rng, visible, beliefs) and returns a level name. A pair rule is
 called as pair_rule(rng, visible, level, beliefs) and returns one of the
 visible pairs. rng is the choices stream of the run (A10.4), and visible is
 the tuple that visible_pairs(task) returns. beliefs is the belief tracker of
-the run (A5, beliefs.Tracker), or None in a run without one. No rule here
-reads it. This is a layout of the code, not an assumption about the paper.
+the run (A5, beliefs.Tracker), or None in a run without one. This is a layout
+of the code, not an assumption about the paper. The rules of this module do
+not read the beliefs. The rules of the main comparison are in rules.py.
 
 Reading the beliefs (A5.9). Condition.reads_beliefs says whether a rule of
 the condition reads the beliefs. If no rule does, one run feeds all six
@@ -22,12 +23,14 @@ place of a condition in it is its id, which is part of the spawn key of its
 run streams (A10.4). A new condition is added at the end, and old ids never
 change.
 
-The table holds the three conditions of scope 1 in CLAUDE.md: a fixed level
-with uniform random interventions, the fixed-level agents of the regime
-check (P24, A12).
+Conditions 0 to 2 are those of scope 1 in CLAUDE.md: a fixed level with
+uniform random interventions, the fixed-level agents of the regime check
+(P24, A12). Conditions 3 to 6 are those of the main comparison, scope 2
+(A16). All four choose the pair by EnvEmp.
 
 Draws. A rule of fixed_level draws nothing. random_pair makes the one draw
-of uniform_pair on the choices stream (step.py).
+of uniform_pair on the choices stream (step.py). The draws of the other rules
+are in rules.py.
 """
 
 from collections.abc import Callable
@@ -35,6 +38,7 @@ from dataclasses import dataclass
 
 from repro_wu.checks import known_name
 from repro_wu.levels import LEVELS
+from repro_wu.rules import envemp_pair, infogain_level, random_level, repemp_level
 from repro_wu.step import uniform_pair
 
 
@@ -82,6 +86,10 @@ CONDITIONS = (
     Condition(0, "fixed-coarse", fixed_level("coarse"), random_pair, reads_beliefs=False),
     Condition(1, "fixed-medium", fixed_level("medium"), random_pair, reads_beliefs=False),
     Condition(2, "fixed-fine", fixed_level("fine"), random_pair, reads_beliefs=False),
+    Condition(3, "repemp-width+envemp", repemp_level("width"), envemp_pair, reads_beliefs=True),
+    Condition(4, "repemp-half+envemp", repemp_level("half"), envemp_pair, reads_beliefs=True),
+    Condition(5, "infogain+envemp", infogain_level, envemp_pair, reads_beliefs=True),
+    Condition(6, "random+envemp", random_level, envemp_pair, reads_beliefs=True),
 )
 
 

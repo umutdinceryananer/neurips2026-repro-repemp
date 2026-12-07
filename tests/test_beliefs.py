@@ -8,6 +8,7 @@ regime before the gates are written.
 import functools
 import hashlib
 import math
+import sys
 
 import numpy as np
 import pytest
@@ -306,6 +307,54 @@ def test_belief_of_a_very_negative_log_odds_is_0():
     assert tracker.log_odds[0, 3] < -710
     assert tracker.belief(0, 3) == 0.0
     assert not tracker.learned(V123).any()
+
+
+# What the rules read (A6.7, A13.6)
+
+
+def test_noise_is_what_the_tracker_takes():
+    for regime in REGIMES:
+        aware = Tracker(Variant(0.5, "noise-aware"), regime, "observation")
+        blind = Tracker(Variant(0.5, "noise-blind"), regime, "observation")
+        assert [aware.noise(level) for level in LEVELS] == [noise_sd(regime, v) for v in LEVELS]
+        assert [blind.noise(level) for level in LEVELS] == [0.5, 0.5, 0.5]
+    with pytest.raises(ValueError, match="unknown level"):
+        aware.noise("rough")
+
+
+def check_belief_rows(tracker, visible):
+    """belief_rows gives exactly the numbers of belief."""
+    assert tracker.belief_rows(visible) == [
+        tuple(tracker.belief(p, q) for q in visible if q // 3 != p // 3) for p in visible
+    ]
+
+
+def test_belief_rows_are_the_beliefs_after_every_update():
+    tracker = Tracker(Variant(0.125, "noise-aware"), "flat", "observation")
+    check_belief_rows(tracker, V123)
+    for record, visible in HAND * 2:
+        # The same visible pairs again, so that kept rows are used.
+        check_belief_rows(tracker, visible)
+        tracker.update(record, visible)
+        check_belief_rows(tracker, visible)
+    # Other visible pairs, another order, and back.
+    for visible in (V123, V345, (7, 3, 0), V123, ()):
+        check_belief_rows(tracker, visible)
+    # An update on other visible pairs changes a row that was kept for V123.
+    tracker.belief_rows(V123)
+    tracker.update(StepRecord("fine", 6, 4, (1,) * 9, (2,) * 9), V345)
+    check_belief_rows(tracker, V123)
+    with pytest.raises(ValueError):
+        tracker.belief_rows((0, 3, 3))
+
+
+def test_belief_rows_where_exp_is_too_large():
+    limit = math.log(sys.float_info.max)
+    for x in (limit - 1, limit, math.nextafter(limit, 1000), 710.0, 5000.0):
+        tracker = Tracker(VARIANTS[0], "flat", "observation")
+        tracker._table[0, 3] = -x
+        check_belief_rows(tracker, V123)
+        assert (tracker.belief_rows(V123)[0][0] == 0.0) is (x > limit), x
 
 
 # Memory (A5.7)

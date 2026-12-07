@@ -269,8 +269,8 @@ def test_a_condition_that_reads_the_beliefs_is_refused(monkeypatch):
     def rule(*args):
         raise AssertionError("a rule was called")
 
-    reader = Condition(3, "reader", rule, rule)  # no mark, so reads_beliefs is True
-    other = Condition(4, "other", rule, rule, reads_beliefs=False)
+    reader = Condition(7, "reader", rule, rule)  # no mark, so reads_beliefs is True
+    other = Condition(8, "other", rule, rule, reads_beliefs=False)
     monkeypatch.setattr(conditions_module, "CONDITIONS", (*CONDITIONS, reader, other))
     with pytest.raises(ValueError, match="'reader' read the beliefs"):
         tracked_run(make_world(0), "flat", "observation", "reader", 1, 1)
@@ -337,7 +337,7 @@ def test_variant_run_takes_a_condition_that_reads_the_beliefs(monkeypatch):
         seen.append(beliefs)
         return uniform_pair(rng, visible)
 
-    reader = Condition(3, "reader", level_rule, pair_rule, reads_beliefs=True)
+    reader = Condition(7, "reader", level_rule, pair_rule, reads_beliefs=True)
     monkeypatch.setattr(conditions_module, "CONDITIONS", (*CONDITIONS, reader))
     world = make_world(0)
     visible = visible_pairs(world.tasks[9])
@@ -355,6 +355,16 @@ def test_variant_run_takes_a_condition_that_reads_the_beliefs(monkeypatch):
     assert trackers[0] is not trackers[1]
 
 
+def test_variant_run_calls_on_step_after_every_step():
+    args = (make_world(2), "flat", "observation", "fixed-medium")
+    expected, calls = [], []
+    run(*args, lambda *call: expected.append(call), 2, 10)
+    values = variant_run(*args, VARIANTS[0], 2, 10, lambda *call: calls.append(call))
+    assert calls == expected and len(calls) == 10 * 2 * 10
+    # It changes no number.
+    assert values == variant_run(*args, VARIANTS[0], 2, 10)
+
+
 def test_variant_run_checks_its_inputs_before_the_first_step(monkeypatch):
     def rule(*args):
         raise AssertionError("a rule was called")
@@ -369,6 +379,7 @@ def test_variant_run_checks_its_inputs_before_the_first_step(monkeypatch):
         (dict(condition_name="fixed"), ValueError),
         (dict(variant="0.5-aware"), ValueError),
         (dict(variant=(0.25, "noise-aware")), ValueError),
+        (dict(on_step="print"), TypeError),
         (dict(episodes=0), ValueError),
         (dict(steps=1.0), TypeError),
     ]:

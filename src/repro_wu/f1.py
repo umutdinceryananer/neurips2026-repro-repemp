@@ -186,6 +186,7 @@ def variant_run(
     variant,
     episodes: int = EPISODES_PER_TASK,
     steps: int = STEPS_PER_EPISODE,
+    on_step=None,
 ) -> tuple[TaskValues, ...]:
     """Make one run with one tracker variant and score it (A5.9, A8).
 
@@ -198,13 +199,16 @@ def variant_run(
     the values that tracked_run gives for the variant.
 
     variant is one of VARIANTS, otherwise ValueError. The other arguments are
-    those of run, and all are checked before the first step.
+    those of run, and all are checked before the first step. on_step is
+    called after every step, after the F1 of that step.
     """
     if not isinstance(world, World):
         raise TypeError(f"world must be a World, got {type(world).__name__}")
     tracker = Tracker(variant, regime, model)
     episodes = whole_number(episodes, "episodes", lo=1)
     steps = whole_number(steps, "steps", lo=1)
+    if on_step is not None and not callable(on_step):
+        raise TypeError(f"on_step must be callable or None, got {type(on_step).__name__}")
 
     # The true edges depend only on the graph, so one state serves all tasks.
     state = State(world.graph, world.initial_states[0])
@@ -215,14 +219,16 @@ def variant_run(
     sums = [[0.0, 0.0] for _ in world.tasks]
     latest = [(0.0, 0.0) for _ in world.tasks]
 
-    def on_step(task, episode, step, record):
+    def score(task, episode, step, record):
         # run has already updated the tracker with this record.
         f1, f1z = f1_values(true[task], tracker.learned(visible[task]))
         sums[task][0] += f1
         sums[task][1] += f1z
         latest[task] = (f1, f1z)
+        if on_step is not None:
+            on_step(task, episode, step, record)
 
-    run(world, regime, model, condition_name, on_step, episodes, steps, tracker)
+    run(world, regime, model, condition_name, score, episodes, steps, tracker)
     n = episodes * steps
     return tuple(
         TaskValues(f1_sum / n, f1z_sum / n, f1, f1z)

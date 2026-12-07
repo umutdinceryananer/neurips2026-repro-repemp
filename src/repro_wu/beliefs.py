@@ -40,6 +40,7 @@ Draws. Nothing here draws.
 """
 
 import math
+import sys
 from typing import NamedTuple
 
 import numpy as np
@@ -76,6 +77,9 @@ VARIANTS = tuple(Variant(b, k) for b in START_BELIEFS for k in KNOWLEDGE)
 _VARIABLE = np.arange(N_PAIRS) // len(PROPERTIES)
 _CANDIDATE = _VARIABLE[:, None] != _VARIABLE[None, :]
 
+# math.exp is finite up to this number and raises OverflowError above it.
+_EXP_LIMIT = math.log(sys.float_info.max)
+
 
 def variant_name(variant) -> str:
     """A short name of a variant for tables and logs, for example "0.125-aware"."""
@@ -98,16 +102,23 @@ class Tracker:
         self._variant = variant
         self._regime = regime
         self._model = model
-        # The two increments of a step at each level (A5.3, A5.6).
+        # The noise of each level as the tracker takes it (A5.6), and the two
+        # increments of a step at each level (A5.3).
+        self._noise = {}
         self._increments = {}
         for level in LEVELS:
             noise = noise_sd(regime, level) if variant.knowledge == "noise-aware" else BLIND_NOISE
+            self._noise[level] = noise
             d = rate_d(model, level, noise)
             f = rate_f(model, level, noise)
             self._increments[level] = (math.log(d / f), math.log((1 - d) / (1 - f)))
         b = variant.start_belief
         self._table = np.full((N_PAIRS, N_PAIRS), np.nan)
         self._table[_CANDIDATE] = math.log(b / (1 - b))
+        # The rows that belief_rows has computed for the visible pairs
+        # _rows_visible, by p. update drops the row that it changes.
+        self._rows_visible = None
+        self._rows = {}
 
     @property
     def variant(self) -> Variant:
@@ -125,6 +136,15 @@ class Tracker:
     def log_odds(self) -> np.ndarray:
         """A copy of the table: 30 x 30 float64, row p and column q, nan within a variable."""
         return self._table.copy()
+
+    def noise(self, level: str) -> float:
+        """The noise of level as the tracker takes it (A5.6).
+
+        noise_sd(regime, level) for "noise-aware" and 0.5 for "noise-blind".
+        The RepEmp level rules use it too (A6.7). level is one of LEVELS,
+        otherwise ValueError.
+        """
+        return self._noise[known_name(level, LEVELS, "level")]
 
     def increments(self, level: str) -> tuple[float, float]:
         """The two increments of a step at level (A5.3).
@@ -163,6 +183,7 @@ class Tracker:
                 f"the readings must hold {len(visible)} bins, one per visible pair, "
                 f"got {len(before)} and {len(after)}"
             )
+        self._rows.pop(p, None)
         changed, unchanged = self._increments[level]
         row = self._table[p]
         variable = p // len(PROPERTIES)
@@ -186,6 +207,32 @@ class Tracker:
             return 1.0 / (1.0 + math.exp(-x))
         except OverflowError:
             return 0.0
+
+    def belief_rows(self, visible) -> list[tuple[float, ...]]:
+        """The beliefs of the candidates among the visible pairs (A5.1, A13.6).
+
+        One tuple for every visible pair p, in the order of visible. It holds
+        belief(p, q) for the visible pairs q of the other variables, also in
+        the order of visible. The numbers are exactly those of belief. visible
+        is checked as a reading checks it.
+
+        An update changes the beliefs of one p only, so the other rows are
+        kept for the next call. This is for speed and changes no number.
+        """
+        visible = check_visible(visible)
+        if visible != self._rows_visible:
+            self._rows_visible, self._rows = visible, {}
+        rows = self._rows
+        for p in visible:
+            if p not in rows:
+                odds = self._table[p].tolist()
+                variable = p // len(PROPERTIES)
+                rows[p] = tuple(
+                    1.0 / (1.0 + math.exp(-odds[q])) if odds[q] >= -_EXP_LIMIT else 0.0
+                    for q in visible
+                    if q // len(PROPERTIES) != variable
+                )
+        return [rows[p] for p in visible]
 
     def learned(self, visible) -> np.ndarray:
         """The learned edges among the visible pairs (A5.4, A8.3).
