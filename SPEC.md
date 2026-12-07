@@ -185,25 +185,41 @@ Reason. The paper gives no update rule for Experiment 2 (P14). This tracker is t
 
 To test later. Taking out an effect that a chain of two learned edges explains. A tracker that uses the size of a change.
 
-### A6. Probe goals and the RepEmp level score. Status open.
+### A6. Probe goals and the RepEmp level score. Status fixed.
 
-Outline only. Goals of the form (pair, target bin) at each of the three levels. A goal can be expressed at its own level or at a finer level.
+1. Goals. For every visible pair, every level and every bin of that level there is one goal, to bring the pair into that bin. A pair has 2 + 4 + 8 = 14 goals. Pairs with the noise role are included, because the learner is not told the roles (P2). The goals of a task are fixed (P16). The paper does not list the goals of Experiment 2 (P18).
+2. Bin width. The bin width of a goal is the width of a bin of its level in fundamental values (P5). It is 8 for coarse, 4 for medium and 2 for fine.
+3. Expressible goals. Level l can express the goals whose bin width is at least the bin width of l (P16). These are the goals of l and of every coarser level. For one pair, coarse expresses 2 goals, medium 6 and fine 14.
+4. Plannable goals. The goals of a visible pair q are plannable when q has a learned edge (A5.4) that comes from a visible pair. n is the number of visible pairs with such an edge. It is read from the beliefs as they are when the level is chosen.
+5. Reliability. A plan aims at the target of its goal. Its outcome is the target plus a normal error. The standard deviation sigma of the error is the noise of the level l that is scored (item 7). r is the chance that the outcome "lands within the goal's bin width" (P16). The paper gives no formula. There are two readings, with w for the bin width of the goal.
+   - Reading "width". The outcome is no further from the target than the bin width. r = erf(w / (sigma * sqrt(2))).
+   - Reading "half". The target is the middle of the bin and the outcome is inside the bin. r = erf((w / 2) / (sigma * sqrt(2))).
+6. Information of one goal. Each goal is a channel of its own. Its input says whether the learner goes for the goal, its output whether the goal is reached. A goal that the learner goes for is reached with chance r. A goal that it does not go for is not reached. This is a Z-channel. Its capacity in bits is C(r) = log2(1 + r * (1 - r)^((1 - r) / r)) for r below 1, and C(1) = 1.
+7. Noise knowledge. For a "noise-aware" tracker variant, sigma is the noise of level l in the regime of the run (P7). For a "noise-blind" variant it is 0.5 at every level (A5.6). A learner has one state of knowledge, in its tracker and in its rules.
+8. Score. RepEmp(l) = n * s(l). s(l) is the sum of B(g) * C(r) over the levels g that l can express, where B(g) is the number of bins of g, and r is the reliability of item 5 for the bin width of g and the noise of l. This is the capacity of all plannable and expressible goal channels together. It is our form of I(U; Gamma_G(l) | M_t) with the sup of Eq. (2) (P16, P21).
+9. What follows from items 4 and 8. While n is 1 or more, the order of the three scores does not depend on the beliefs. It depends on the regime, the reading and the noise knowledge. While n is 0, the three scores are 0 and tie.
+10. Two readings, two rules. Neither reading is the main one. Each is a level rule of its own with its own condition (A16).
+11. Arithmetic. sqrt, erf and log2 are those of the math module of Python, on plain floats. The sum of item 8 is taken in the order coarse, medium, fine. C(r) is 1.0 when r is 1.0 as a float.
 
-To decide before any code.
+Reason. The paper gives the score as a mutual information between a candidate intervention and the goal outcomes, on a fixed set of probe goals. It does not give the goals of Experiment 2, the distribution of U, or the place of the noise (P16, P18). Items 1, 3 and 8 make the score grow with the number of goals that a level can express, and item 5 makes it fall with the noise of the level. No item names a level. The choices that were made with group 1 numbers are in NOTES.md (tries of 7 December 2026, the rules).
 
-- The goal set. Which pairs (noise properties too or not), which bins, how many goals, and whether the set is fixed per task or per seed.
-- The distribution of U.
-- How the distribution of the goal outcomes comes from the posterior.
-- How the noise of the level enters the score. Without it the score cannot react to the regimes. By CLAUDE.md rule 2 it must not favour medium by design.
+To test later. A reliability that also uses the belief of the edge. Goals that are plannable only at the level at which their edge was learned.
 
-### A7. From score to choice. Status open.
+### A7. From score to choice. Status fixed.
 
-Outline only. The highest score wins, with a small share of uniform exploration. The share is not set. No table may be used to set it until NOTES.md says so.
+1. A rule with scores chooses by the selection of this entry. In a step the level is chosen first and then the pair (P8).
+2. Selection. With chance eps the choice is uniform over all options. Otherwise it is uniform over the options with the highest score.
+3. eps is .05, for the level and for the pair.
+4. Draws. They are made on the choices stream of the run (A10.4), in this order.
+   - x = rng.random().
+   - If x < eps, the candidates are all options. Otherwise they are the options whose score is equal to the highest score, compared as floats.
+   - k = rng.integers(0, number of candidates). This draw is always made, also when there is one candidate.
+   - The choice is candidate k. Levels are listed in the order coarse, medium, fine. Pairs are listed in the order of the visible pairs of the task.
+5. The uniform random rules of A12 do not use the selection. They make their one draw as before.
 
-To decide before any code.
+Reason. The paper does not say how a score becomes a choice in Experiment 2. In its flat, R-coarse and R-fine columns (group 1), Table 7 has a lowest share of .02 and a highest share of .97. With eps = .05 a level that never has the highest score gets a share of .05 / 3 = .017, and a level that always has it gets .967. For the pair the paper gives no number. One selection is used for both choices. In tries without exploration for the pair, the learner stayed on a few pairs (NOTES.md, tries of 7 December 2026, the rules).
 
-- Whether exploration also applies to the choice of the intervention.
-- How ties are broken. This decides the level shares of a rule whose three scores are equal.
+To test later. No exploration for the pair.
 
 ### A8. F1. Status fixed.
 
@@ -255,14 +271,43 @@ The level rules and intervention rules of Experiment 2 are taken to be the rules
 
 The uniform random level rule draws one of the three levels with equal probability. The uniform random intervention rule draws one of the visible pairs with equal probability. Noise properties are included. Reason, P8 lets the learner set any visible pair.
 
-### A13. EnvEmp intervention score. Status open.
+### A13. EnvEmp intervention score. Status fixed.
 
-To decide before any code. How expected reach is computed, what counts as an untested edge, and whether the score depends on the chosen level. P8 says the intervention is chosen given the level.
+1. The score of a visible pair p is the expected number of visible pairs that change when p is set. It is the sum of the beliefs (A5.1) of the candidates (p, q) over the visible pairs q of the other variables.
+2. A candidate that was never tested has its start belief (A5.2). This is the "prior-weighted reach through untested edges" of P17.
+3. Chains of edges are not followed. A belief is about an effect, and every change that is seen is put down to the pair that was set (A5.4). So the belief of (p, q) already covers an effect that reaches q through other pairs.
+4. The score does not depend on the level that was chosen.
+5. The pair is chosen by the selection of A7.
+6. Arithmetic. A belief is 1 / (1 + exp(-log-odds)), with exp of the math module of Python on plain floats. The sum is math.fsum, so the order of the pairs q does not matter.
 
-### A14. InfoGain level score. Status open.
+Reason. P17 gives the score in one sentence, as expected downstream reach with prior-weighted reach through untested edges.
 
-To decide before any code. How the chance of detection depends on the noise and the bin width of the level, what counts as unresolved structure, and which edges the entropy covers.
+To test later. Reach along chains of learned edges.
+
+### A14. InfoGain level score. Status fixed.
+
+1. P16 gives the score as the chance that unresolved structure is detected at level l, times the entropy that this structure still has.
+2. We take the chance of detection as the same at the three levels. The entropy belongs to the beliefs and does not depend on the level. So the three scores are equal at every step.
+3. In code the three scores are the number 1.0. The selection of A7 then draws the level uniformly from the three.
+4. What follows. The InfoGain level rule and the uniform random level rule (A12) choose the levels with the same distribution. Their runs differ in their random draws only.
+
+Reason. The InfoGain row of Table 7 is .34 / .33 / .33 in flat and in R-coarse and .33 / .33 / .33 in R-fine (group 1). A rule that takes the highest score has such shares only when its three scores tie. With a chance of detection taken from the rates of our tracker (A5.5) the scores would not tie, and fine would win in flat.
+
+To test later. A chance of detection that is taken from the rates of A5.5.
 
 ### A15. Identifiable edges. Status open. Postponed.
 
 Postponed on 5 December 2026. No gate depends on it. The left half of Table 6 is taken up after the main run if time is left. If not, it is reported as not reproduced. The percentages of that half are group 2 numbers, so no definition may be chosen by looking at them. The paper names no test, no threshold and no budget per intervention for P24.
+
+### A16. Conditions with rules. Status fixed.
+
+Conditions 0 to 2 are the fixed-level conditions (A12). The conditions of the main comparison follow. All four choose the pair by EnvEmp (A13).
+
+| id | name | level rule |
+|---|---|---|
+| 3 | repemp-width+envemp | RepEmp with reading "width" (A6) |
+| 4 | repemp-half+envemp | RepEmp with reading "half" (A6) |
+| 5 | infogain+envemp | InfoGain (A14) |
+| 6 | random+envemp | uniform random (A12) |
+
+Each of them reads the beliefs, so it has one run for each tracker variant (A5.9).
