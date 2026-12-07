@@ -1,4 +1,4 @@
-"""The loop of a run (SPEC.md A4.1, A4.6, A2.7, A10.4 to A10.7, P8).
+"""The loop of a run (SPEC.md A4.1, A4.6, A2.7, A5.3, A5.9, A10.4 to A10.7, P8).
 
 A run has one seed, one regime and one condition, with the ten tasks of the
 seed in order (A10.4, A4.1). Its three streams are run_streams(world.seed,
@@ -10,20 +10,23 @@ visible pairs visible_pairs(world.tasks[t]). A task has `episodes` episodes
 of `steps` steps, 10 of 100 by default (A4.6). The state is reset at the
 start of every episode (A2.7).
 
-Order of one step (A10.7, P8). With the run streams noise, values and
-choices, and the two rules of the condition:
+Order of one step (A10.7, P8, A5.3). With the run streams noise, values and
+choices, the two rules of the condition, and tracker, the belief tracker of
+the run or None:
 
-a. level = level_rule(choices, visible, None)
-b. pair = pair_rule(choices, visible, level, None)
+a. level = level_rule(choices, visible, tracker)
+b. pair = pair_rule(choices, visible, level, tracker)
 c. value = draw_value(values)
 d. record = take_step(state, visible, level, pair, value, regime, model,
    noise)
+e. tracker.update(record, visible), if there is a tracker
+f. on_step(task, episode, step, record), if it is given
 
-The level is chosen before the pair (P8). The None is the place of the
-belief tracker (A5). No condition has a rule that reads the beliefs yet, so
-the rules get no tracker (conditions.py). Each stream is used only in its own
-step: a and b draw from choices, c from values and d from noise, so within
-each stream the order of the draws is fixed.
+The level is chosen before the pair (P8). Both rules of a step see the
+beliefs as they are after the step before. Nothing sets the tracker back
+between episodes or tasks (A5.7). Each stream is used only in its own step: a
+and b draw from choices, c from values and d from noise, so within each
+stream the order of the draws is fixed. The tracker draws nothing.
 """
 
 from collections.abc import Callable
@@ -47,6 +50,7 @@ def run(
     on_step: Callable[[int, int, int, StepRecord], object] | None = None,
     episodes: int = EPISODES_PER_TASK,
     steps: int = STEPS_PER_EPISODE,
+    tracker=None,
 ) -> None:
     """Make one run: the ten tasks of the world in order (A4.1, A10.4).
 
@@ -57,9 +61,16 @@ def run(
     steps are whole numbers, 1 or larger. They are arguments because tests
     need short runs. The defaults are those of A4.6.
 
+    tracker is a beliefs.Tracker or None, otherwise TypeError. Both rules get
+    it as their beliefs. It is updated after every step, before on_step is
+    called. It must be made for the regime and the noise model of the run,
+    otherwise ValueError. It should be new, because run does not set it back
+    to its start (A5.2, A5.7). A condition whose rules read the beliefs needs
+    a tracker, otherwise ValueError (A5.9).
+
     All inputs are checked before the first step. The world must be a World
-    with ten tasks and ten initial states. Returns nothing. The trackers and
-    F1 get the records through on_step (f1.tracked_run).
+    with ten tasks and ten initial states. Returns nothing. f1.tracked_run
+    and f1.variant_run score a run through on_step.
     """
     if not isinstance(world, World):
         raise TypeError(f"world must be a World, got {type(world).__name__}")
@@ -72,6 +83,23 @@ def run(
         raise TypeError(f"on_step must be callable or None, got {type(on_step).__name__}")
     episodes = whole_number(episodes, "episodes", lo=1)
     steps = whole_number(steps, "steps", lo=1)
+    if tracker is not None:
+        # Imported here, because beliefs.py imports rates.py, which imports
+        # this module.
+        from repro_wu.beliefs import Tracker
+
+        if not isinstance(tracker, Tracker):
+            raise TypeError(f"tracker must be a Tracker or None, got {type(tracker).__name__}")
+        if (tracker.regime, tracker.model) != (regime, model):
+            raise ValueError(
+                f"the tracker was made for the regime {tracker.regime!r} and the noise model"
+                f" {tracker.model!r}, and the run has {regime!r} and {model!r}"
+            )
+    elif cond.reads_beliefs:
+        raise ValueError(
+            f"the rules of the condition {cond.name!r} read the beliefs,"
+            " so the run needs a tracker (A5.9)"
+        )
 
     streams = run_streams(world.seed, regime_id(regime), cond.id)
     for task, (variables, x0) in enumerate(zip(world.tasks, world.initial_states)):
@@ -80,11 +108,13 @@ def run(
         for episode in range(episodes):
             state.reset()  # A2.7
             for step in range(steps):
-                level = cond.level_rule(streams.choices, visible, None)  # a
-                pair = cond.pair_rule(streams.choices, visible, level, None)  # b
+                level = cond.level_rule(streams.choices, visible, tracker)  # a
+                pair = cond.pair_rule(streams.choices, visible, level, tracker)  # b
                 value = draw_value(streams.values)  # c
                 record = take_step(
                     state, visible, level, pair, value, regime, model, streams.noise
                 )  # d
+                if tracker is not None:
+                    tracker.update(record, visible)  # e
                 if on_step is not None:
-                    on_step(task, episode, step, record)
+                    on_step(task, episode, step, record)  # f

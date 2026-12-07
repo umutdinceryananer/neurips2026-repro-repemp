@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import repro_wu.run as run_module
+from repro_wu.beliefs import VARIANTS, Tracker, Variant
 from repro_wu.conditions import Condition, fixed_level, random_pair
 from repro_wu.levels import LEVELS
 from repro_wu.readings import NOISE_MODELS
@@ -127,7 +128,7 @@ def test_the_level_is_drawn_before_the_pair(monkeypatch):
     # level rule draws from the choices stream, with an id that is not in
     # the table. P8 and A10.7: the level comes first on that stream.
     drawing = Condition(7, "drawing-level", lambda rng, visible, beliefs: uniform_level(rng),
-                        random_pair)
+                        random_pair, reads_beliefs=False)
     monkeypatch.setattr(run_module, "condition", lambda name: drawing)
     world = world_of(0)
     got = collect(world, "R-medium", "mechanism", "drawing-level", episodes=2, steps=10)
@@ -251,7 +252,7 @@ def test_rules_that_choose_differently_get_the_same_values_and_noise_draws(
     condition_id = {n: c for n, c, _ in FIXED}[name]
     results = {}
     for label, (level_rule, pair_rule) in choosing_rules(LEVEL_OF[name]).items():
-        swapped = Condition(condition_id, name, level_rule, pair_rule)
+        swapped = Condition(condition_id, name, level_rule, pair_rule, reads_beliefs=False)
         draws = []
 
         def recording_streams(*key, draws=draws):
@@ -273,6 +274,109 @@ def test_rules_that_choose_differently_get_the_same_values_and_noise_draws(
             # The rules did choose differently.
             assert any(r.level != o.level for r, o in zip(records, own_records)), label
             assert any(r.pair != o.pair for r, o in zip(records, own_records)), label
+
+
+# Runs with a tracker (A5.3, A5.9, A10.6). The rules of the stand-in condition
+# read the beliefs. No run here is in R-medium, because NOTES.md counts the
+# first run there in which a level rule chooses as the first run that
+# produces a group 3 number.
+
+
+def reading_level(rng, visible, beliefs):
+    """A level that depends on the beliefs, after 0 to 2 draws that do too."""
+    learned = int(beliefs.learned(visible).sum())
+    rng.random(learned % 3)
+    return LEVELS[learned % 3]
+
+
+def reading_pair(rng, visible, level, beliefs):
+    """A pair that depends on the beliefs and on one draw."""
+    learned = int(beliefs.learned(visible).sum())
+    return visible[(learned + int(rng.integers(0, len(visible)))) % len(visible)]
+
+
+def bits(tracker):
+    """The bytes of the table of a tracker, to compare tables bit for bit."""
+    return tracker.log_odds.tobytes()
+
+
+@pytest.mark.parametrize(
+    ("regime", "variant"),
+    [("flat", Variant(0.5, "noise-aware")), ("R-coarse", Variant(0.125, "noise-blind"))],
+)
+def test_the_rules_see_the_beliefs_after_the_step_before(monkeypatch, regime, variant):
+    world = world_of(0)
+    tracker = Tracker(variant, regime, "observation")
+    # A second tracker, updated here from the records, always one step behind
+    # until on_step brings it up to date.
+    again = Tracker(variant, regime, "observation")
+    calls = []
+
+    def level_rule(rng, visible, beliefs):
+        assert beliefs is tracker and bits(tracker) == bits(again)
+        calls.append("level")
+        return reading_level(rng, visible, beliefs)
+
+    def pair_rule(rng, visible, level, beliefs):
+        assert beliefs is tracker and bits(tracker) == bits(again)
+        calls.append("pair")
+        return reading_pair(rng, visible, level, beliefs)
+
+    def on_step(task, episode, step, record):
+        # The update of this step is done, and it changed the table. So an
+        # update that came too early or too late would be seen.
+        assert bits(tracker) != bits(again)
+        again.update(record, visible_pairs(world.tasks[task]))
+        assert bits(tracker) == bits(again)
+        calls.append("on_step")
+
+    reader = Condition(7, "reader", level_rule, pair_rule, reads_beliefs=True)
+    monkeypatch.setattr(run_module, "condition", lambda name: reader)
+    run(world, regime, "observation", "reader", on_step, episodes=2, steps=10, tracker=tracker)
+    assert calls == ["level", "pair", "on_step"] * (10 * 2 * 10)
+
+
+@pytest.mark.parametrize(
+    ("seed", "regime", "variants"),
+    [
+        (0, "flat", (Variant(0.5, "noise-aware"), Variant(0.019, "noise-aware"))),
+        (1, "R-coarse", (Variant(0.5, "noise-aware"), Variant(0.5, "noise-blind"))),
+    ],
+)
+def test_two_variants_that_choose_differently_get_the_same_values_and_noise_draws(
+    monkeypatch, seed, regime, variants
+):
+    # Both runs keep the id of the condition (A5.9).
+    reader = Condition(7, "reader", reading_level, reading_pair, reads_beliefs=True)
+    monkeypatch.setattr(run_module, "condition", lambda name: reader)
+    results = []
+    for variant in variants:
+        draws = []
+
+        def recording_streams(*key, draws=draws):
+            streams = run_streams(*key)
+            return streams._replace(noise=RecordingNormals(streams.noise.bit_generator, draws))
+
+        monkeypatch.setattr(run_module, "run_streams", recording_streams)
+        calls = collect(world_of(seed), regime, "observation", "reader", episodes=2, steps=20,
+                        tracker=Tracker(variant, regime, "observation"))
+        assert len(draws) == 2 * len(calls) == 2 * 10 * 2 * 20
+        results.append(([c[3] for c in calls], draws))
+    (one, one_draws), (two, two_draws) = results
+    assert [r.value for r in one] == [r.value for r in two]
+    assert all(np.array_equal(a, b) for a, b in zip(one_draws, two_draws, strict=True))
+    # The two variants did choose differently.
+    assert any(a.level != b.level for a, b in zip(one, two, strict=True))
+    assert any(a.pair != b.pair for a, b in zip(one, two, strict=True))
+
+
+def test_a_tracker_does_not_change_a_fixed_level_run():
+    args = (world_of(1), "R-fine", "observation", "fixed-medium")
+    tracker = Tracker(VARIANTS[2], "R-fine", "observation")
+    start = bits(tracker)
+    watched = collect(*args, episodes=2, steps=10, tracker=tracker)
+    assert watched == collect(*args, episodes=2, steps=10)
+    assert bits(tracker) != start
 
 
 @pytest.mark.parametrize(("name", "model"), list(DIGESTS))
@@ -341,6 +445,36 @@ def test_world_without_ten_tasks():
 @pytest.mark.parametrize("bad", [5, "print", [len]])
 def test_on_step_must_be_callable(bad):
     check_run_raises(TypeError, r"^on_step must be callable", on_step=bad)
+
+
+def test_a_condition_that_reads_the_beliefs_needs_a_tracker(monkeypatch):
+    def rule(*args):
+        raise AssertionError("a rule was called")
+
+    reader = Condition(7, "reader", rule, rule, reads_beliefs=True)
+    monkeypatch.setattr(run_module, "condition", lambda name: reader)
+    check_run_raises(ValueError, r"^the rules of the condition 'reader' .* needs a tracker")
+    # With a tracker the run gets as far as the first rule.
+    check_run_raises(AssertionError, "a rule was called",
+                     tracker=Tracker(VARIANTS[0], "R-medium", "mechanism"))
+
+
+@pytest.mark.parametrize(
+    ("regime", "model"),
+    [("flat", "mechanism"), ("R-fine", "mechanism"), ("R-medium", "observation"),
+     ("flat", "observation")],
+)
+def test_a_tracker_for_another_regime_or_noise_model(regime, model):
+    # check_run_raises runs in R-medium with "mechanism".
+    tracker = Tracker(VARIANTS[0], regime, model)
+    start = bits(tracker)
+    check_run_raises(ValueError, r"^the tracker was made for the regime ", tracker=tracker)
+    assert bits(tracker) == start
+
+
+@pytest.mark.parametrize("bad", [VARIANTS[0], "0.5-aware", 0, False, Tracker])
+def test_tracker_must_be_a_tracker(bad):
+    check_run_raises(TypeError, r"^tracker must be a Tracker or None", tracker=bad)
 
 
 def test_a_run_without_on_step():

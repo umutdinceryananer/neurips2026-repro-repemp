@@ -1,7 +1,4 @@
-"""Tests for F1, the tracked runs and scripts/fixed_levels.py (SPEC.md A8, A5.9).
-
-Every tracked run here is in the flat regime.
-"""
+"""Tests for F1, the tracked runs and scripts/fixed_levels.py (SPEC.md A8, A5.9)."""
 
 import functools
 import importlib.util
@@ -12,14 +9,22 @@ import numpy as np
 import pytest
 
 import repro_wu.conditions as conditions_module
-import repro_wu.f1 as f1_module
 from repro_wu.beliefs import START_BELIEFS, VARIANTS, Tracker, Variant, variant_name
 from repro_wu.conditions import CONDITIONS, Condition
-from repro_wu.f1 import TableValue, TaskValues, f1_values, table_values, tracked_run, true_edges
+from repro_wu.f1 import (
+    TableValue,
+    TaskValues,
+    f1_values,
+    table_values,
+    tracked_run,
+    true_edges,
+    variant_run,
+)
 from repro_wu.graph import Edge, Graph
 from repro_wu.levels import LEVELS
 from repro_wu.run import run
 from repro_wu.state import State
+from repro_wu.step import uniform_pair
 from repro_wu.tasks import visible_pairs
 from repro_wu.world import make_world
 
@@ -51,18 +56,6 @@ SHORT_RUNS = [
     (1, "observation", "fixed-coarse"),
     (2, "mechanism", "fixed-fine"),
 ]
-
-
-@pytest.fixture(autouse=True)
-def only_flat_runs(monkeypatch):
-    """Every run that tracked_run starts in these tests is checked: flat only."""
-    real = f1_module.run
-
-    def guarded(world, regime, *args):
-        assert regime == "flat", f"a tracked run in the regime {regime!r}"
-        return real(world, regime, *args)
-
-    monkeypatch.setattr(f1_module, "run", guarded)
 
 
 @functools.cache
@@ -306,6 +299,81 @@ def test_tracked_run_checks_its_inputs_before_the_first_step(monkeypatch):
     ]:
         with pytest.raises(error):
             tracked_run(**{**good, **bad})
+
+
+# variant_run (A5.9)
+
+
+@pytest.mark.parametrize(
+    ("regime", "model", "name", "different"),
+    [
+        # In flat the two versions of a start belief give the same numbers.
+        ("flat", "observation", "fixed-fine", 3),
+        ("R-coarse", "observation", "fixed-medium", 6),
+        ("R-fine", "mechanism", "fixed-coarse", 6),
+    ],
+)
+def test_variant_run_gives_the_values_of_tracked_run(regime, model, name, different):
+    world = make_world(1)
+    shared = tracked_run(world, regime, model, name, 2, 50)
+    of_variant = [tuple(task[k] for task in shared) for k in range(6)]
+    # The numbers tell the variants apart.
+    assert len(set(of_variant)) == different
+    for variant, expected in zip(VARIANTS, of_variant, strict=True):
+        got = variant_run(world, regime, model, name, variant, 2, 50)
+        assert type(got) is tuple and len(got) == 10
+        assert all(type(values) is TaskValues for values in got)
+        assert got == expected, variant
+
+
+def test_variant_run_takes_a_condition_that_reads_the_beliefs(monkeypatch):
+    seen = []
+
+    def level_rule(rng, visible, beliefs):
+        seen.append(beliefs)
+        return "fine" if beliefs.learned(visible).any() else "coarse"
+
+    def pair_rule(rng, visible, level, beliefs):
+        seen.append(beliefs)
+        return uniform_pair(rng, visible)
+
+    reader = Condition(3, "reader", level_rule, pair_rule, reads_beliefs=True)
+    monkeypatch.setattr(conditions_module, "CONDITIONS", (*CONDITIONS, reader))
+    world = make_world(0)
+    visible = visible_pairs(world.tasks[9])
+    true = true_edges(State(world.graph, world.initial_states[9]), visible)
+    trackers = []
+    for variant in (VARIANTS[0], VARIANTS[5]):
+        seen.clear()
+        got = variant_run(world, "flat", "observation", "reader", variant, 2, 10)
+        # Both rules get the one tracker of the run at every step.
+        assert len(seen) == 2 * 10 * 2 * 10 and all(t is seen[0] for t in seen)
+        assert seen[0].variant == variant
+        # The last value comes from this tracker, after its last update.
+        assert (got[9].last_f1, got[9].last_f1z) == f1_values(true, seen[0].learned(visible))
+        trackers.append(seen[0])
+    assert trackers[0] is not trackers[1]
+
+
+def test_variant_run_checks_its_inputs_before_the_first_step(monkeypatch):
+    def rule(*args):
+        raise AssertionError("a rule was called")
+
+    monkeypatch.setattr(conditions_module, "CONDITIONS", (Condition(0, "c", rule, rule),))
+    good = dict(world=make_world(0), regime="flat", model="observation", condition_name="c",
+                variant=VARIANTS[0], episodes=1, steps=1)
+    for bad, error in [
+        (dict(world=None), TypeError),
+        (dict(regime="Flat"), ValueError),
+        (dict(model="both"), ValueError),
+        (dict(condition_name="fixed"), ValueError),
+        (dict(variant="0.5-aware"), ValueError),
+        (dict(variant=(0.25, "noise-aware")), ValueError),
+        (dict(episodes=0), ValueError),
+        (dict(steps=1.0), TypeError),
+    ]:
+        with pytest.raises(error):
+            variant_run(**{**good, **bad})
 
 
 # table_values (A8.8, A8.9)

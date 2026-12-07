@@ -6,17 +6,16 @@ Rules. A rule is a plain function. A level rule is called as
 level_rule(rng, visible, beliefs) and returns a level name. A pair rule is
 called as pair_rule(rng, visible, level, beliefs) and returns one of the
 visible pairs. rng is the choices stream of the run (A10.4), and visible is
-the tuple that visible_pairs(task) returns. beliefs is the place of the
-belief tracker of the run (A5, beliefs.Tracker). No rule here reads the
-beliefs, so the run passes None. The argument is there so that a rule that
-reads them will have the same shape. This is a layout of the code, not an
-assumption about the paper.
+the tuple that visible_pairs(task) returns. beliefs is the belief tracker of
+the run (A5, beliefs.Tracker), or None in a run without one. No rule here
+reads it. This is a layout of the code, not an assumption about the paper.
 
 Reading the beliefs (A5.9). Condition.reads_beliefs says whether a rule of
 the condition reads the beliefs. If no rule does, one run feeds all six
-tracker variants (f1.tracked_run). The mark is True unless the table says
-False, so a new condition without the mark is refused there, and is never run
-with shared trackers by mistake.
+tracker variants (f1.tracked_run). Otherwise every variant needs its own run
+with its own tracker (f1.variant_run). The mark is True unless the table says
+False, so a new condition without the mark is never run with shared trackers
+or without a tracker by mistake.
 
 Condition ids (A10.5). CONDITIONS is the one table of the conditions. The
 place of a condition in it is its id, which is part of the spawn key of its

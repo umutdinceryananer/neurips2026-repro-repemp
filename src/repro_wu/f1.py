@@ -12,6 +12,8 @@ the same number.
 Tracked runs (A5.9). If the rules of a condition do not read the beliefs, its
 choices are the same for every tracker variant. tracked_run then makes one
 run, feeds all six trackers from it and returns the task values of A8.7.
+variant_run makes one run with the tracker of one variant, which the rules
+can read. It works for every condition.
 
 Table values (A8.8, A8.9). table_values gives the mean of a group of task
 values and its two standard errors.
@@ -173,6 +175,58 @@ def tracked_run(
             for (f1_sum, f1z_sum), (f1, f1z) in zip(sums[task], latest[task], strict=True)
         )
         for task in range(len(world.tasks))
+    )
+
+
+def variant_run(
+    world: World,
+    regime: str,
+    model: str,
+    condition_name: str,
+    variant,
+    episodes: int = EPISODES_PER_TASK,
+    steps: int = STEPS_PER_EPISODE,
+) -> tuple[TaskValues, ...]:
+    """Make one run with one tracker variant and score it (A5.9, A8).
+
+    The run gets a new Tracker of the variant, and its rules can read it.
+    After every step, after the update of that step, F1 and F1z of the
+    learned edges are computed (A8.6).
+
+    Returns the task values of A8.7, one TaskValues for each of the tasks 1
+    to 10. If the rules of the condition do not read the beliefs, these are
+    the values that tracked_run gives for the variant.
+
+    variant is one of VARIANTS, otherwise ValueError. The other arguments are
+    those of run, and all are checked before the first step.
+    """
+    if not isinstance(world, World):
+        raise TypeError(f"world must be a World, got {type(world).__name__}")
+    tracker = Tracker(variant, regime, model)
+    episodes = whole_number(episodes, "episodes", lo=1)
+    steps = whole_number(steps, "steps", lo=1)
+
+    # The true edges depend only on the graph, so one state serves all tasks.
+    state = State(world.graph, world.initial_states[0])
+    visible = [visible_pairs(task) for task in world.tasks]
+    true = [true_edges(state, pairs) for pairs in visible]
+    # For every task: the sums of F1 and F1z over the steps so far, and
+    # (F1, F1z) after the latest step.
+    sums = [[0.0, 0.0] for _ in world.tasks]
+    latest = [(0.0, 0.0) for _ in world.tasks]
+
+    def on_step(task, episode, step, record):
+        # run has already updated the tracker with this record.
+        f1, f1z = f1_values(true[task], tracker.learned(visible[task]))
+        sums[task][0] += f1
+        sums[task][1] += f1z
+        latest[task] = (f1, f1z)
+
+    run(world, regime, model, condition_name, on_step, episodes, steps, tracker)
+    n = episodes * steps
+    return tuple(
+        TaskValues(f1_sum / n, f1z_sum / n, f1, f1z)
+        for (f1_sum, f1z_sum), (f1, f1z) in zip(sums, latest, strict=True)
     )
 
 
