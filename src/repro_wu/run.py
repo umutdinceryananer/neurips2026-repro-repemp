@@ -20,9 +20,10 @@ d. record = take_step(state, visible, level, pair, value, regime, model,
    noise)
 
 The level is chosen before the pair (P8). The None is the place of the
-belief tracker, which does not exist yet (conditions.py). Each stream is
-used only in its own step: a and b draw from choices, c from values and d
-from noise, so within each stream the order of the draws is fixed.
+belief tracker (A5). No condition has a rule that reads the beliefs yet, so
+the rules get no tracker (conditions.py). Each stream is used only in its own
+step: a and b draw from choices, c from values and d from noise, so within
+each stream the order of the draws is fixed.
 """
 
 from collections.abc import Callable
@@ -57,8 +58,8 @@ def run(
     need short runs. The defaults are those of A4.6.
 
     All inputs are checked before the first step. The world must be a World
-    with ten tasks and ten initial states. Returns nothing yet: the tracker
-    and the scores come later.
+    with ten tasks and ten initial states. Returns nothing. The trackers and
+    F1 get the records through on_step (f1.tracked_run).
     """
     if not isinstance(world, World):
         raise TypeError(f"world must be a World, got {type(world).__name__}")

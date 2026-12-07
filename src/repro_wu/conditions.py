@@ -6,11 +6,17 @@ Rules. A rule is a plain function. A level rule is called as
 level_rule(rng, visible, beliefs) and returns a level name. A pair rule is
 called as pair_rule(rng, visible, level, beliefs) and returns one of the
 visible pairs. rng is the choices stream of the run (A10.4), and visible is
-the tuple that visible_pairs(task) returns. beliefs will be the belief
-tracker of the run (A5). There is no tracker yet, so the run passes None, and
-the rules here do not use it. The argument is there now so that the rules
-keep one shape when the tracker comes. This is a layout of the code, not an
+the tuple that visible_pairs(task) returns. beliefs is the place of the
+belief tracker of the run (A5, beliefs.Tracker). No rule here reads the
+beliefs, so the run passes None. The argument is there so that a rule that
+reads them will have the same shape. This is a layout of the code, not an
 assumption about the paper.
+
+Reading the beliefs (A5.9). Condition.reads_beliefs says whether a rule of
+the condition reads the beliefs. If no rule does, one run feeds all six
+tracker variants (f1.tracked_run). The mark is True unless the table says
+False, so a new condition without the mark is refused there, and is never run
+with shared trackers by mistake.
 
 Condition ids (A10.5). CONDITIONS is the one table of the conditions. The
 place of a condition in it is its id, which is part of the spawn key of its
@@ -59,20 +65,24 @@ def random_pair(rng, visible, level, beliefs) -> int:
 
 @dataclass(frozen=True)
 class Condition:
-    """One condition: its id (A10.5), its name and its two rules (P15)."""
+    """One condition: its id (A10.5), its name and its two rules (P15).
+
+    reads_beliefs says whether one of the two rules reads the beliefs (A5.9).
+    """
 
     id: int
     name: str
     level_rule: Callable
     pair_rule: Callable
+    reads_beliefs: bool = True
 
 
 # The one table of the conditions. The place in the tuple is the id (A10.5).
 # New conditions go at the end. Old ids never change.
 CONDITIONS = (
-    Condition(0, "fixed-coarse", fixed_level("coarse"), random_pair),
-    Condition(1, "fixed-medium", fixed_level("medium"), random_pair),
-    Condition(2, "fixed-fine", fixed_level("fine"), random_pair),
+    Condition(0, "fixed-coarse", fixed_level("coarse"), random_pair, reads_beliefs=False),
+    Condition(1, "fixed-medium", fixed_level("medium"), random_pair, reads_beliefs=False),
+    Condition(2, "fixed-fine", fixed_level("fine"), random_pair, reads_beliefs=False),
 )
 
 
