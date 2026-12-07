@@ -389,3 +389,30 @@ Two notes on the records.
 
 - The G1 entry names commit ffb7d7e as the source of results/fixed_levels_flat.csv. The log of that run names 261dbbe with uncommitted changes, because the code and its results went into one commit. In the same way the logs of the three runs of gate G2 name b451a6a with uncommitted changes, and their code and results are in 6b9f287. From the main comparison on, the code is committed first and a run is made from a clean commit.
 - "No gate tests which fixed level is best in R-medium" holds for each gate alone. A variant that passed both gates would have medium as its best level there, because of the limits of the two gates. The coding agent pointed this out. No variant passed both.
+
+### 7 December 2026. Level shares against Table 7, group 1 columns.
+
+Source: results/level_rules_flat.csv, results/level_rules_R-coarse.csv and results/level_rules_R-fine.csv, made by scripts/level_rules.py from the clean commit 064b627. The three regimes were run at the same time.
+
+| Regime | Log | Seconds |
+|---|---|---|
+| flat | logs/20261207T191722Z_level_rules_flat.log | 2129.7 |
+| R-coarse | logs/20261207T191722Z_level_rules_r-coarse.log | 1979.7 |
+| R-fine | logs/20261207T191722Z_level_rules_r-fine.log | 2100.4 |
+
+The table gives the shares of coarse, medium and fine over all choices, as the range over the six tracker variants. Each variant has 300,000 choices in a regime (30 seeds, 10 tasks, 1,000 steps). The column for Table 7 gives its row RepEmp for the two RepEmp conditions and its row InfoGain for infogain+envemp. Table 7 has no row for random+envemp.
+
+| Condition | Regime | Table 7 | coarse | medium | fine |
+|---|---|---|---|---|---|
+| repemp-width+envemp | flat | .02 / .02 / .97 | .030 to .037 | .030 to .038 | .924 to .939 |
+| repemp-width+envemp | R-coarse | .02 / .08 / .91 | .017 to .021 | .017 to .020 | .959 to .966 |
+| repemp-width+envemp | R-fine | .02 / .02 / .97 | .024 to .041 | .024 to .041 | .917 to .952 |
+| repemp-half+envemp | flat | .02 / .02 / .97 | .031 to .038 | .030 to .037 | .925 to .940 |
+| repemp-half+envemp | R-coarse | .02 / .08 / .91 | .017 to .020 | .016 to .019 | .961 to .967 |
+| repemp-half+envemp | R-fine | .02 / .02 / .97 | .024 to .042 | .024 to .042 | .916 to .952 |
+| infogain+envemp | flat | .34 / .33 / .33 | .334 to .334 | .333 to .334 | .333 to .333 |
+| infogain+envemp | R-coarse | .34 / .33 / .33 | .333 to .333 | .333 to .333 | .334 to .334 |
+| infogain+envemp | R-fine | .33 / .33 / .33 | .335 to .335 | .332 to .332 | .333 to .333 |
+| random+envemp | flat | no row | .333 to .333 | .333 to .333 | .334 to .334 |
+| random+envemp | R-coarse | no row | .332 to .333 | .333 to .334 | .334 to .334 |
+| random+envemp | R-fine | no row | .332 to .333 | .333 to .333 | .334 to .334 |
