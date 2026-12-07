@@ -186,9 +186,10 @@ def test_two_conditions_give_different_records():
 
 # A10.6. Runs that differ only in the tracker variant may choose other levels
 # and pairs, but they get the same value at every step and the same draws
-# behind every reading. There is no tracker yet, so rule pairs that choose
-# differently stand in for the variants, all under the id of one condition.
-# The four cases cover every regime, both noise models and all three ids.
+# behind every reading. No rule reads the beliefs yet, so rule pairs that
+# choose differently stand in for the variants, all under the id of one
+# condition. The four cases cover every regime, both noise models and all
+# three ids.
 A10_6_CASES = [
     (0, "flat", "mechanism", "fixed-coarse"),
     (1, "R-coarse", "observation", "fixed-medium"),
