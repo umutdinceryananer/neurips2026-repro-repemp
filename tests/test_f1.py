@@ -1,7 +1,6 @@
 """Tests for F1, the tracked runs and scripts/fixed_levels.py (SPEC.md A8, A5.9).
 
-Every tracked run here is in the flat regime. No learned edge and no F1 is
-computed from a run in another regime before the gates are in NOTES.md.
+Every tracked run here is in the flat regime.
 """
 
 import functools
@@ -354,30 +353,34 @@ def load_script():
     return module
 
 
-@pytest.mark.parametrize("regime", ["R-coarse", "R-medium", "R-fine", "Flat", "observation", ""])
-def test_fixed_levels_script_refuses_every_other_regime(tmp_path, monkeypatch, regime):
+def test_fixed_levels_script_takes_one_known_regime():
     script = load_script()
-
-    def no_run(*args):
-        raise AssertionError("a tracked run was started")
-
-    monkeypatch.setattr(script, "tracked_run", no_run)
-    monkeypatch.setattr(script, "REPO", tmp_path)
-    with pytest.raises(SystemExit) as refused:
-        script.regime_from([regime])
-    assert "refused" in refused.value.code and "only the flat regime" in refused.value.code
-    with pytest.raises(ValueError, match="only the flat regime"):
-        script.main(regime)
-    assert list(tmp_path.iterdir()) == []
-
-
-def test_fixed_levels_script_needs_one_regime():
-    script = load_script()
-    assert script.ALLOWED_REGIMES == ("flat",)
-    assert script.regime_from(["flat"]) == "flat"
-    for argv in ([], ["flat", "flat"]):
-        with pytest.raises(SystemExit, match="^usage: "):
+    for regime in ("flat", "R-coarse", "R-medium", "R-fine"):
+        assert script.regime_from([regime]) == regime
+    for argv in ([], ["flat", "flat"], ["Flat"], ["R-none"], ["medium"], [""]):
+        with pytest.raises(SystemExit, match="^usage: .* one of flat, R-coarse, R-medium, R-fine$"):
             script.regime_from(argv)
+
+
+@pytest.mark.parametrize("regime", ["R-coarse", "R-medium", "R-fine"])
+def test_fixed_levels_script_runs_the_regime_it_is_given(tmp_path, monkeypatch, regime):
+    # No run is made here: a made-up result stands in for tracked_run.
+    script = load_script()
+    calls = []
+
+    def made_up(world, *args):
+        calls.append((world.seed, *args))
+        return ((TaskValues(0.5, 0.25, 1.0, 0.0),) * 6,) * 10
+
+    monkeypatch.setattr(script, "tracked_run", made_up)
+    monkeypatch.setattr(script, "REPO", tmp_path)
+    monkeypatch.setattr(script, "SEEDS", range(2))
+    script.main(regime)
+    assert calls == [(s, regime, "observation", f"fixed-{v}") for v in LEVELS for s in range(2)]
+    csv_file = tmp_path / "results" / f"fixed_levels_{regime}.csv"
+    assert csv_file.read_text().splitlines()[1] == f"{regime},coarse,0,1,0.5-aware,0.5,0.25,1.0,0.0"
+    md_file = tmp_path / "results" / f"fixed_levels_{regime}.md"
+    assert md_file.read_text().splitlines()[0] == f"# Fixed levels in the {regime} regime"
 
 
 def test_fixed_levels_script_files_and_output(tmp_path, monkeypatch, capsys):

@@ -236,3 +236,37 @@ Three remarks of the coding agent on the second look of 5 December, kept here fo
 - With the rates of exploration 8, start belief .125 on the training tasks has a worst gap of .0197. That is right at the limit of .02 that the second look used.
 - The second look said that two readings fit. That holds for a limit of .02. With the limit of .05 of this gate, start belief .019 passes too, with F1z on the training tasks.
 - The first entry says that about 500 triples were looked at, and the second look says that only the column for all ten tasks had been scanned for fits. Both are true. All columns were printed, and only that one was searched for fits at first.
+
+### 7 December 2026. Gate G2, high-noise cells.
+
+Source: results/fixed_levels_R-coarse.csv, results/fixed_levels_R-medium.csv and results/fixed_levels_R-fine.csv, made by scripts/fixed_levels.py, and results/fixed_levels_flat.csv of gate G1. The gate was computed by scripts/table6.py (log logs/20261207T172228Z_table6.log), and all its tables are in results/table6.md. The three regimes were run at the same time.
+
+| Regime | Log | Seconds |
+|---|---|---|
+| R-coarse | logs/20261207T171404Z_fixed_levels_r-coarse.log | 488.0 |
+| R-medium | logs/20261207T171405Z_fixed_levels_r-medium.log | 488.4 |
+| R-fine | logs/20261207T171405Z_fixed_levels_r-fine.log | 485.7 |
+
+High-noise cells. Each variant is under the reading that G1 gave to it. Point 1 is the distance of at most .10 from the paper, point 2 is fine at 3.0 as the lowest of the three, and point 3 is each cell below the flat cell of the same level.
+
+| Variant | Reading | coarse at 2.0 | medium at 2.0 | fine at 3.0 | Point 1 | Point 2 | Point 3 | G2 |
+|---|---|---|---|---|---|---|---|---|
+| Paper | | .343 | .370 | .185 | | | | |
+| 0.5-aware | all ten, F1 | .1403 | .1786 | .0529 | fails | holds | holds | fails |
+| 0.5-blind | all ten, F1 | .0349 | .0287 | .0275 | fails | holds | holds | fails |
+| 0.125-aware | training, F1 | .1745 | .2445 | .0820 | fails | holds | holds | fails |
+| 0.125-blind | training, F1 | .0418 | .0304 | .0270 | fails | holds | holds | fails |
+| 0.019-aware | training, F1z | .2151 | .2842 | .0021 | fails | holds | holds | fails |
+| 0.019-blind | training, F1z | .0486 | .0323 | .0271 | fails | holds | holds | fails |
+
+Low-noise cells in the other regimes, next to the flat cells. The "noise-aware" and the "noise-blind" variant of a start belief give the same numbers here.
+
+| Start belief | Reading | coarse, flat | coarse, R-coarse | medium, flat | medium, R-medium | fine, flat | fine, R-fine |
+|---|---|---|---|---|---|---|---|
+| .5 | all ten, F1 | .5319 | .5280 | .7147 | .7220 | .7541 | .7566 |
+| .125 | training, F1 | .5003 | .5044 | .7097 | .7135 | .7693 | .7632 |
+| .019 | training, F1z | .5647 | .5654 | .7258 | .7188 | .7486 | .7475 |
+
+Best fixed level per regime, the same for all six variants: fine in flat, coarse in R-coarse, medium in R-medium, fine in R-fine.
+
+Result. No variant passes G2.
