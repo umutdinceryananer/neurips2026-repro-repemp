@@ -146,6 +146,54 @@ Three details that the first entry left open.
 - The true edges were the same at every level. No projection through the level (P22) was applied.
 - The prototype uses the condition ids of the repository: fixed-coarse 0, fixed-medium 1, fixed-fine 2.
 
+## Reductions and deviations
+
+Where this work does less than the paper, or does it in another way. Each point names the entry of SPEC.md that holds the detail.
+
+- Scope. The main comparison is made in the R-medium regime only, for the three level rules of Table 2 with EnvEmp interventions (CLAUDE.md, "Our scope").
+- Tracker. The paper gives no update rule (P14). Our tracker is one family with six variants (A5.8). No variant is claimed to be the tracker of the paper.
+- Noise model. The main comparison runs with the "observation" model only (A9.8). The "mechanism" model stays in the code and the tests.
+- Table 6, right half. The paper gives one F1 per cell and names no tasks (P25). We give the training tasks, the held-out tasks and all ten tasks (A8.8).
+- Table 6, left half. The identifiable edges are postponed (A15). They are taken up after the main run if time is left, and otherwise reported as not reproduced.
+- Normalized SHD is not reported (A8.10). Only F1 is.
+
+## Gates
+
+Written on 7 December 2026, before any tracked run in a regime other than flat. This entry is the freeze of rule 2 for the environment, the tracker and F1 (A1 to A5, A8, A9). From here on these settings do not change, apart from the one round of corrections that rule 3 allows.
+
+The six tracker variants of A5.8 go through every gate one by one. A gate never takes a variant out of the runs. It only says how much weight the write-up gives to it.
+
+Readings of Table 6. The paper does not say which tasks Table 6 uses (P25), and F1 can count as 1 or as 0 when both sets are empty (A8.5). So a reading of Table 6 is a group of tasks together with a score. The group is the training tasks or all ten tasks. The score is F1 or F1z. The task value is always the mean over the steps (A8.7). The held-out tasks alone are not a reading, because no tried setting came near the low-noise cells with them.
+
+A reading is for Table 6 only. Tables 1 and 2 are compared per split with F1, and F1z is given next to it (A8.7, A8.8).
+
+Gate G1, low-noise cells (group 1). For a variant and a reading, G1 passes when the three flat cells are all within .05 of .520, .708 and .753. The reading of a variant is its passing reading with the smallest worst gap. A variant without a passing reading fails G1.
+
+Gate G2, high-noise cells (group 2). It uses the fixed-level runs in the regimes R-coarse, R-medium and R-fine, and for each variant the reading that G1 gave to it. Each high-noise cell is in two of these regimes. Its value is the mean of its two table values. G2 passes for a variant when all three points hold.
+
+- Each of the three high-noise cells is within .10 of the paper. The paper has .343 for coarse at 2.0, .370 for medium at 2.0 and .185 for fine at 3.0.
+- fine at 3.0 is the lowest of the three.
+- Each high-noise cell is below the flat cell of the same level.
+
+A variant that failed G1 has no reading and fails G2.
+
+What follows from G2.
+
+- The main comparison is run for all six variants in every case.
+- The write-up gives the results of all six variants and names those that passed G1 and G2. The verdict is read from those.
+- If no variant passes G2, the write-up says so, and the verdict says that the fixed-level check failed in the high-noise cells.
+- The one round of corrections of rule 3 may be used once, for all variants together, and only before the first run that produces a group 3 number.
+
+Low-noise cells in the other regimes. Each low-noise cell is also in one of the regimes R-coarse, R-medium and R-fine. These values are reported next to the flat values. They are not part of a gate.
+
+An overlap in the tuning rules. The last row of Table 7 names the fixed level with the best graph recovery in each regime. It follows from Table 6. Its R-medium entry is in the R-medium column of Table 7, so the tuning rules put it into group 3. The Table 6 cells of the R-medium regime are in group 1 and group 2. The fixed-level runs in R-medium show which fixed level is best there. They have to be made, because the comparison with Table 6 is the first item of our scope (CLAUDE.md). The overlap is handled like this.
+
+- For rule 4, a fixed-level run does not count as a run that produces a group 3 number. The first such run is the first run in R-medium in which a level rule chooses the level.
+- No gate tests which fixed level is best in R-medium. The comparison is printed and reported, and nothing is chosen with it.
+- If the round of corrections of rule 3 is used, the write-up says that the best fixed level in R-medium was known at that time.
+
+Verdict rule. It is not written yet. It is written into this file before the first run that produces a group 3 number.
+
 ## Check results
 
 ### 6 December 2026. Rates of A5.5 and the check count of A5.8.
@@ -155,3 +203,36 @@ The script scripts/measure_rates.py measured the twelve cells of A5.5 on the mea
 All twelve cells equal exploration 8 (logs/2026-12-05_tracker_tries_outside_repo.md). The cases are the same, and changes / cases gives the printed d and f in every digit.
 
 Check count of A5.8 on the same worlds: 1833 effects among 90036 candidates, a share of .0204 (0.02035852325736372 in both logs). The start belief stays at the fixed .019, and the count changes no setting (A5.8).
+
+### 7 December 2026. Gate G1, flat regime.
+
+Source: results/fixed_levels_flat.csv, made by scripts/fixed_levels.py at commit ffb7d7e (log logs/20261207T150406Z_fixed_levels_flat.log). In the flat regime the "noise-aware" and the "noise-blind" variant of a start belief give the same numbers, so the table has one block per start belief. The numbers are table values of the mean over the steps. The gap is the largest distance of the three cells from .520, .708 and .753.
+
+| Start belief | Tasks | Score | coarse | medium | fine | Worst gap | G1 |
+|---|---|---|---|---|---|---|---|
+| .5 | training | F1 | .3640 | .6003 | .6690 | .1560 | fails |
+| .5 | all ten | F1 | .5319 | .7147 | .7541 | .0119 | passes |
+| .5 | training | F1z | .3555 | .5657 | .6301 | .1645 | fails |
+| .5 | all ten | F1z | .5162 | .6807 | .7151 | .0379 | passes |
+| .125 | training | F1 | .5003 | .7097 | .7693 | .0197 | passes |
+| .125 | all ten | F1 | .6399 | .7826 | .8173 | .1199 | fails |
+| .125 | training | F1z | .4798 | .6639 | .7196 | .0441 | passes |
+| .125 | all ten | F1z | .6162 | .7430 | .7724 | .0962 | fails |
+| .019 | training | F1 | .5980 | .7853 | .8079 | .0780 | fails |
+| .019 | all ten | F1 | .7130 | .8279 | .8412 | .1930 | fails |
+| .019 | training | F1z | .5647 | .7258 | .7486 | .0447 | passes |
+| .019 | all ten | F1z | .6811 | .7807 | .7914 | .1611 | fails |
+
+Result. Every start belief has a passing reading, so all six variants pass G1.
+
+- Start belief .5: all ten tasks with F1.
+- Start belief .125: the training tasks with F1.
+- Start belief .019: the training tasks with F1z.
+
+These are numbers of the repository code. The row for start belief .5 on all ten tasks is the row of exploration 9 (.532 / .715 / .754), which the first entry of the tries asked for before the freeze. The rows for .5 and .125 equal exploration 10.
+
+Three remarks of the coding agent on the second look of 5 December, kept here for the record.
+
+- With the rates of exploration 8, start belief .125 on the training tasks has a worst gap of .0197. That is right at the limit of .02 that the second look used.
+- The second look said that two readings fit. That holds for a limit of .02. With the limit of .05 of this gate, start belief .019 passes too, with F1z on the training tasks.
+- The first entry says that about 500 triples were looked at, and the second look says that only the column for all ten tasks had been scanned for fits. Both are true. All columns were printed, and only that one was searched for fits at first.
