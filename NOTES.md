@@ -270,3 +270,46 @@ Low-noise cells in the other regimes, next to the flat cells. The "noise-aware" 
 Best fixed level per regime, the same for all six variants: fine in flat, coarse in R-coarse, medium in R-medium, fine in R-fine.
 
 Result. No variant passes G2.
+
+### 7 December 2026. After gate G2. What the result shows and what is done.
+
+Checked outside the repository. A second program, written without the code of the repository (environment, tracker and F1), was run for the same three regimes after the freeze commit 4c8d85f. All 64,800 task values of the three new csv files equal its values in every digit. The G2 table was computed again from the csv files and is the same.
+
+What the result shows.
+
+- Point 1 fails for every variant. Under its reading, every high-noise cell of every variant is below the paper. The record table of results/table6.md gives all four readings. There, 0.019-aware is above the paper at medium 2.0 on all ten tasks, with F1 and with F1z. Every other entry of that table is below the paper.
+- With "noise-aware" the cells are between .09 and .20 below the paper. One cell of the nine is inside the limit of .10 (medium at 2.0 with start belief .019). The order of the three cells is as in the paper, with fine at 3.0 lowest and medium at 2.0 highest.
+- With "noise-blind" every high-noise cell is between .03 and .05. medium at 2.0 is below coarse at 2.0, and in the paper it is above.
+- Points 2 and 3 hold for every variant.
+- The low-noise cells of the other three regimes are within .01 of the flat cells. A fixed-level cell does not depend on the regime of its run, as it should be.
+- With "noise-aware", at coarse 2.0 and medium 2.0 the value of task 10 is more than twice the value of task 1. For 0.125-aware at medium 2.0, the mean over the steps goes from .16 in task 1 to .48 in task 10. So learning is slow there and not finished after ten tasks, and a mean over the steps shows that. At fine 3.0 the values stay low in all ten tasks. No task has a mean above .17 there.
+- With "noise-blind", task 10 is below task 1 in every high-noise cell.
+
+Where this comes from. The table gives the mean change of the log-odds of a candidate in one step in which its first pair is set and its second pair is visible. It follows from the counts in rates.py for the model "observation". With f and d the rates of the cell and u and v the two increments of the variant (A5.3), the mean change is f u + (1 - f) v for a candidate without an effect and d u + (1 - d) v for a direct effect. "noise-aware" takes u and v from the rates of the cell, "noise-blind" from the rates of noise 0.5 at the same level (A5.6).
+
+| Cell | noise-aware, no effect | noise-aware, direct effect | noise-blind, no effect | noise-blind, direct effect |
+|---|---|---|---|---|
+| coarse at 2.0 | -.036 | +.042 | +.077 | +.305 |
+| medium at 2.0 | -.042 | +.042 | +.274 | +.583 |
+| fine at 3.0 | -.004 | +.004 | +.528 | +.609 |
+
+- With "noise-aware" a step moves the log-odds the right way, but by little. At fine 3.0 it moves them by .004 on average.
+- With "noise-blind" the log-odds of a candidate without an effect rises at every noisy level. The tracker comes to believe edges that are not there.
+
+What it means.
+
+- Our tracker loses more from noise than the tracker of the paper. The first entry of the tries said that a fit of three numbers can be chance and that the group 2 numbers are the check. The check holds for the order of the cells with "noise-aware" only. It fails for their size with every variant.
+- This has a direction for the main comparison. In R-medium two of the three levels are noisy. With "noise-aware", a step at a noisy level helps our learner less than it helps the learner of the paper. With "noise-blind", such a step does harm. So a level rule that spends steps at coarse or fine loses more in our runs than in the paper, most of all with "noise-blind". The difference between two level rules can come out larger than it would with the tracker of the paper. The write-up says this next to the verdict.
+
+Decision.
+
+- No setting is changed.
+- The round of corrections of rule 3 is not used now. No cause was found that can be corrected. A new tracker that is built after the group 2 numbers were seen would be a new tuning and not a correction.
+- The round stays open until the first run that produces a group 3 number, as the "Gates" section says. It is used only for a concrete cause. That is an error in the code, or an answer of the authors on A1, A3, A4 or A5. For such an answer SPEC.md section 3 says that the entry is changed and both results are reported.
+- All six variants go into the main comparison. No variant is named as having passed the gates.
+- The "Gates" section reads the verdict from the variants that passed, and there are none. So the verdict rule, which is still to be written, has to say how the verdict is read from the six variants. It will also say that the fixed-level check failed in the high-noise cells.
+
+Two notes on the records.
+
+- The G1 entry names commit ffb7d7e as the source of results/fixed_levels_flat.csv. The log of that run names 261dbbe with uncommitted changes, because the code and its results went into one commit. In the same way the logs of the three runs of gate G2 name b451a6a with uncommitted changes, and their code and results are in 6b9f287. From the main comparison on, the code is committed first and a run is made from a clean commit.
+- "No gate tests which fixed level is best in R-medium" holds for each gate alone. A variant that passed both gates would have medium as its best level there, because of the limits of the two gates. The coding agent pointed this out. No variant passed both.
