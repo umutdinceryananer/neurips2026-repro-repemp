@@ -4,9 +4,9 @@ Run it with the Python of the project, from any folder, and name the regime:
 
     python scripts/level_rules.py flat
 
-The regime is flat, R-coarse or R-fine. R-medium is refused for now
-(ALLOWED_REGIMES). A refused call runs nothing and writes nothing, not even a
-log.
+The regime is one of flat, R-coarse, R-medium and R-fine (P7). A call without
+a regime or with an unknown one runs nothing and writes nothing, not even a
+log. The run in R-medium is the main comparison (NOTES.md, "Verdict rule").
 
 It makes one run (f1.variant_run) for every condition of A16, every tracker
 variant and every seed from 0 to 29, with the default noise model (A9.5) and
@@ -38,6 +38,7 @@ from repro_wu.beliefs import VARIANTS, variant_name  # noqa: E402
 from repro_wu.f1 import TaskValues, table_values, variant_run  # noqa: E402
 from repro_wu.levels import LEVELS  # noqa: E402
 from repro_wu.readings import DEFAULT_NOISE_MODEL  # noqa: E402
+from repro_wu.regimes import REGIMES  # noqa: E402
 from repro_wu.runlog import run_logged  # noqa: E402
 from repro_wu.tasks import (  # noqa: E402
     EPISODES_PER_TASK,
@@ -47,11 +48,6 @@ from repro_wu.tasks import (  # noqa: E402
 )
 from repro_wu.world import SEEDS, make_world  # noqa: E402
 
-# R-medium is missing here. A run of an A16 condition in R-medium is the first
-# run that produces a group 3 number (NOTES.md, tuning rule 4). A later step
-# opens it, after the verdict rule is in NOTES.md.
-ALLOWED_REGIMES = ("flat", "R-coarse", "R-fine")
-
 # The conditions of the main comparison (A16).
 NAMES = ("repemp-width+envemp", "repemp-half+envemp", "infogain+envemp", "random+envemp")
 
@@ -59,24 +55,13 @@ NAMES = ("repemp-width+envemp", "repemp-half+envemp", "infogain+envemp", "random
 SPLITS = {"training": range(N_TRAINING_TASKS), "held-out": range(N_TRAINING_TASKS, N_TASKS)}
 
 
-def check_regime(regime: str) -> str:
-    """Return regime if the script accepts it, otherwise raise ValueError."""
-    if regime not in ALLOWED_REGIMES:
-        raise ValueError(
-            f"the regime {regime!r} is refused. For now this script runs only"
-            f" {', '.join(ALLOWED_REGIMES)}. R-medium follows once the verdict rule is in NOTES.md."
-        )
-    return regime
-
-
 def regime_from(argv: list[str]) -> str:
-    """The regime of the command line. SystemExit with a message if it is missing or refused."""
-    if len(argv) != 1:
-        raise SystemExit(f"usage: python scripts/level_rules.py REGIME, one of {', '.join(ALLOWED_REGIMES)}")
-    try:
-        return check_regime(argv[0])
-    except ValueError as exc:
-        raise SystemExit(str(exc)) from None
+    """The regime of the command line. SystemExit with the usage if it is missing or unknown."""
+    if len(argv) != 1 or argv[0] not in REGIMES:
+        raise SystemExit(
+            f"usage: python scripts/level_rules.py REGIME, with REGIME one of {', '.join(REGIMES)}"
+        )
+    return argv[0]
 
 
 def settings(regime: str) -> dict:
@@ -179,7 +164,6 @@ def tables_text(regime: str, runs: dict) -> str:
 
 def main(regime: str) -> dict:
     """Make the runs, write the two files and print the table. Returns the runs."""
-    regime = check_regime(regime)
     runs = make_runs(regime)
     tables = tables_text(regime, runs)
     directory = REPO / "results"

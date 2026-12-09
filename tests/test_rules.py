@@ -1,9 +1,8 @@
 """Tests for the rules of the main comparison and scripts/level_rules.py
 (SPEC.md A6, A7, A12, A13, A14, A16).
 
-No test steps a condition of A16 through R-medium, and no test computes the
-RepEmp scores with the noise values of R-medium. A run of such a condition
-there is the first run that produces a group 3 number (NOTES.md).
+No test steps a condition of A16 through R-medium. A run of such a condition
+there produces group 3 numbers (NOTES.md, "Verdict rule").
 """
 
 import importlib.util
@@ -393,25 +392,11 @@ def load_script():
     return module
 
 
-def test_level_rules_script_refuses_r_medium(tmp_path, monkeypatch):
+def test_level_rules_script_takes_every_regime():
     script = load_script()
-
-    def no_run(*args, **kwargs):
-        raise AssertionError("a run was started")
-
-    monkeypatch.setattr(script, "variant_run", no_run)
-    monkeypatch.setattr(script, "REPO", tmp_path)
-    for regime in ("R-medium", "r-medium", "R-none", "medium", ""):
-        with pytest.raises(SystemExit) as refused:
-            script.regime_from([regime])
-        assert "is refused" in refused.value.code and "verdict rule" in refused.value.code
-        with pytest.raises(ValueError, match="is refused"):
-            script.main(regime)
-    assert list(tmp_path.iterdir()) == []
-    assert script.ALLOWED_REGIMES == ("flat", "R-coarse", "R-fine")
-    assert [script.regime_from([r]) for r in script.ALLOWED_REGIMES] == ["flat", "R-coarse", "R-fine"]
-    for argv in ([], ["flat", "flat"]):
-        with pytest.raises(SystemExit, match="^usage: "):
+    assert [script.regime_from([r]) for r in REGIMES] == list(REGIMES)
+    for argv in ([], ["flat", "flat"], ["r-medium"], ["R-none"], ["medium"], [""]):
+        with pytest.raises(SystemExit, match="^usage: .* one of flat, R-coarse, R-medium, R-fine$"):
             script.regime_from(argv)
 
 
@@ -465,3 +450,7 @@ def test_level_rules_script_files_and_output(tmp_path, monkeypatch, capsys):
     row = table[1 + 2 * 6 + 1]
     assert row[:2] == ["infogain+envemp", "0.5-blind"]
     assert row[5:] == ["0.2105 (0.0002, 0.0005)", "0.5105 (0.0002, 0.0005)"]
+    # R-medium goes the same way. made_up stands in for the runs, so nothing is run.
+    script.main("R-medium")
+    assert calls[-1] == ("random+envemp", VARIANTS[5], 1, "R-medium", "observation")
+    assert (results / "level_rules_R-medium.csv").exists()
