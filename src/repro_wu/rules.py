@@ -7,7 +7,8 @@ its tracker (beliefs.Tracker).
 
 Selection (A7). select turns scores into a choice. With chance EPS the choice
 is uniform over all options, otherwise uniform over the options with the
-highest score.
+highest score. A score within TIE_MARGIN of the highest one counts as equal
+to it (A7.4, A7.6).
 
 RepEmp level rule (A6). The score of a level l is n * s(l). n is the number
 of visible pairs that have a learned edge from a visible pair (A6.4). s(l) is
@@ -45,6 +46,10 @@ from repro_wu.step import uniform_level
 # The chance of a uniform choice, for the level and for the pair (A7.3).
 EPS = 0.05
 
+# With m the highest score, every score of at least
+# m - TIE_MARGIN * max(1, |m|) ties with it (A7.4, A7.6).
+TIE_MARGIN = 1e-9
+
 # The two readings of the reliability of a goal (A6.5).
 READINGS = ("width", "half")
 
@@ -56,9 +61,10 @@ def select(rng: np.random.Generator, options, scores):
     """Choose one of options by its score (A7.2, A7.4). Draws a of the module docstring.
 
     options and scores are tuples or lists of the same length, 1 or more. The
-    candidates are all options if x < EPS, and otherwise the options whose
-    score equals the highest score, compared as floats. Returns candidate k.
-    A call that raises draws nothing.
+    candidates are all options if x < EPS. Otherwise, with m the highest
+    score, they are the options whose score is at least
+    m - TIE_MARGIN * max(1, |m|). Returns candidate k. A call that raises
+    draws nothing.
     """
     rng = numpy_generator(rng)
     if len(options) != len(scores) or not options:
@@ -67,8 +73,9 @@ def select(rng: np.random.Generator, options, scores):
     if x < EPS:
         candidates = options
     else:
-        best = max(scores)
-        candidates = [option for option, score in zip(options, scores) if score == best]
+        m = max(scores)
+        lowest = m - TIE_MARGIN * max(1, abs(m))
+        candidates = [option for option, score in zip(options, scores) if score >= lowest]
     return candidates[int(rng.integers(0, len(candidates)))]
 
 

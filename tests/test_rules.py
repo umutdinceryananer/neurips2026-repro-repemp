@@ -21,6 +21,7 @@ from repro_wu.rules import (
     BIN_WIDTH,
     EPS,
     READINGS,
+    TIE_MARGIN,
     capacity,
     envemp_pair,
     envemp_scores,
@@ -107,11 +108,36 @@ def test_select_candidates_and_draws():
             assert rng.calls == [("random",), ("integers", 0, len(candidates))], x
 
 
-def test_select_compares_scores_as_floats_and_always_draws_k():
-    almost = math.nextafter(3.0, 0)
+def candidates(scores):
+    """The candidates of select when x is not below EPS, found from the draw of k."""
     rng = Scripted(0.5, 0)
-    assert select(rng, (10, 20, 30), [almost, 3.0, almost]) == 20
-    assert rng.calls == [("random",), ("integers", 0, 1)]
+    select(rng, tuple(range(len(scores))), scores)
+    return rng.calls[1][2]
+
+
+def test_near_ties_are_ties():
+    # A7.4, A7.6. With m the highest score, every score of at least
+    # m - 1e-9 * max(1, |m|) ties with it.
+    assert TIE_MARGIN == 1e-9
+    almost = math.nextafter(3.0, 0)
+    rng = Scripted(0.5, 2)
+    assert select(rng, (10, 20, 30), [almost, 3.0, almost]) == 30
+    assert rng.calls == [("random",), ("integers", 0, 3)]
+    assert candidates([1.0, math.nextafter(1.0, 2)]) == 2
+    assert candidates([1.0 - 2e-9, 1.0]) == 1
+    assert candidates([0.0, 0.0, 0.0]) == 3
+    assert candidates([0.0, 1e-9, 0.0]) == 3
+    assert candidates([0.0, 2e-9, 0.0]) == 1
+
+
+@pytest.mark.parametrize("m", [1.0, 0.5, 0.0, 5.0, 37.25, -3.0, 1e6])
+def test_near_ties_at_the_limit(m):
+    limit = m - 1e-9 * max(1, abs(m))
+    assert candidates([limit, m]) == 2
+    assert candidates([m, math.nextafter(limit, -math.inf)]) == 1
+
+
+def test_select_always_draws_k():
     rng = Scripted(0.5, 0)
     assert select(rng, (10,), [0.0]) == 10
     assert rng.calls == [("random",), ("integers", 0, 1)]
@@ -293,7 +319,7 @@ def pick(rng, options, scores):
         best = list(options)
     else:
         top = max(scores)
-        best = [o for o, s in zip(options, scores) if not s < top]
+        best = [o for o, s in zip(options, scores) if not s < top - 1e-9 * max(1.0, abs(top))]
     return best[int(rng.integers(0, len(best)))]
 
 
