@@ -495,3 +495,226 @@ What is done.
 - A7.4 treats every score within 1e-9 * max(1, |m|) of the highest score m as equal to it (SPEC.md A7.4, A7.6).
 - The runs of the level rules in flat, R-coarse and R-fine are made again with it. Their entry replaces the entry "Level shares against Table 7, group 1 columns" of 7 December, which stays in this file.
 - The fixed-level runs do not use the selection (A7.5). They stay as they are.
+
+### 10 December 2026. Level shares against Table 7, group 1 columns, with the margin of A7.4.
+
+Source: results/level_rules_flat.csv, results/level_rules_R-coarse.csv and results/level_rules_R-fine.csv, made by scripts/level_rules.py from the clean commit 8ed87f7. The four regimes were run at the same time. They started at 22:39 UTC on 9 December, which was 10 December in local time.
+
+| Regime | Log | Seconds |
+|---|---|---|
+| flat | logs/20261209T223929Z_level_rules_flat.log | 2465.0 |
+| R-coarse | logs/20261209T223929Z_level_rules_r-coarse.log | 2329.5 |
+| R-fine | logs/20261209T223930Z_level_rules_r-fine.log | 2433.7 |
+
+The table gives the shares of coarse, medium and fine over all choices, as the range over the six tracker variants. Each variant has 300,000 choices in a regime (30 seeds, 10 tasks, 1,000 steps). The column for Table 7 gives its row RepEmp for the two RepEmp conditions and its row InfoGain for infogain+envemp. Table 7 has no row for random+envemp.
+
+| Condition | Regime | Table 7 | coarse | medium | fine |
+|---|---|---|---|---|---|
+| repemp-width+envemp | flat | .02 / .02 / .97 | .030 to .037 | .031 to .038 | .924 to .939 |
+| repemp-width+envemp | R-coarse | .02 / .08 / .91 | .017 to .021 | .017 to .020 | .959 to .966 |
+| repemp-width+envemp | R-fine | .02 / .02 / .97 | .025 to .041 | .024 to .041 | .918 to .951 |
+| repemp-half+envemp | flat | .02 / .02 / .97 | .030 to .038 | .030 to .038 | .925 to .939 |
+| repemp-half+envemp | R-coarse | .02 / .08 / .91 | .017 to .020 | .016 to .020 | .961 to .967 |
+| repemp-half+envemp | R-fine | .02 / .02 / .97 | .024 to .042 | .024 to .043 | .916 to .951 |
+| infogain+envemp | flat | .34 / .33 / .33 | .333 to .334 | .333 to .333 | .333 to .333 |
+| infogain+envemp | R-coarse | .34 / .33 / .33 | .333 to .334 | .333 to .333 | .334 to .334 |
+| infogain+envemp | R-fine | .33 / .33 / .33 | .335 to .335 | .332 to .332 | .333 to .333 |
+| random+envemp | flat | no row | .333 to .333 | .333 to .333 | .334 to .334 |
+| random+envemp | R-coarse | no row | .332 to .333 | .333 to .334 | .334 to .334 |
+| random+envemp | R-fine | no row | .332 to .333 | .333 to .333 | .334 to .334 |
+
+### 10 December 2026. Main comparison in R-medium.
+
+Source: results/level_rules_R-medium.csv, made by scripts/level_rules.py from the clean commit 8ed87f7 (log logs/20261209T223929Z_level_rules_r-medium.log, 2360.0 seconds, run at the same time as the other three regimes, from 22:39 UTC on 9 December). results/verdict.md, made from it and from results/fixed_levels_<regime>.csv of the four regimes by scripts/verdict.py (log logs/20261209T232140Z_verdict.log). The tables below are those of results/verdict.md.
+
+Verdict: inconclusive.
+
+Main analysis.
+
+| condition           | variant     | F1, held-out | SEM    | share of medium |
+|---|---|---|---|---|
+| repemp-width+envemp | 0.5-aware   | 0.0548       | 0.0030 | 0.0164          |
+| repemp-width+envemp | 0.5-blind   | 0.0292       | 0.0012 | 0.0166          |
+| repemp-width+envemp | 0.125-aware | 0.1168       | 0.0129 | 0.0179          |
+| repemp-width+envemp | 0.125-blind | 0.0317       | 0.0015 | 0.0164          |
+| repemp-width+envemp | 0.019-aware | 0.1374       | 0.0126 | 0.0201          |
+| repemp-width+envemp | 0.019-blind | 0.0360       | 0.0020 | 0.0168          |
+| repemp-half+envemp  | 0.5-aware   | 0.3786       | 0.0130 | 0.9586          |
+| repemp-half+envemp  | 0.5-blind   | 0.0295       | 0.0013 | 0.0166          |
+| repemp-half+envemp  | 0.125-aware | 0.4259       | 0.0152 | 0.9539          |
+| repemp-half+envemp  | 0.125-blind | 0.0316       | 0.0014 | 0.0167          |
+| repemp-half+envemp  | 0.019-aware | 0.5047       | 0.0195 | 0.9410          |
+| repemp-half+envemp  | 0.019-blind | 0.0368       | 0.0020 | 0.0169          |
+| infogain+envemp     | 0.5-aware   | 0.2724       | 0.0109 | 0.3322          |
+| infogain+envemp     | 0.5-blind   | 0.0464       | 0.0022 | 0.3324          |
+| infogain+envemp     | 0.125-aware | 0.3531       | 0.0154 | 0.3323          |
+| infogain+envemp     | 0.125-blind | 0.0632       | 0.0033 | 0.3323          |
+| infogain+envemp     | 0.019-aware | 0.3965       | 0.0211 | 0.3325          |
+| infogain+envemp     | 0.019-blind | 0.0867       | 0.0053 | 0.3323          |
+| random+envemp       | 0.5-aware   | 0.2802       | 0.0114 | 0.3340          |
+| random+envemp       | 0.5-blind   | 0.0451       | 0.0020 | 0.3343          |
+| random+envemp       | 0.125-aware | 0.3451       | 0.0146 | 0.3341          |
+| random+envemp       | 0.125-blind | 0.0604       | 0.0032 | 0.3342          |
+| random+envemp       | 0.019-aware | 0.3771       | 0.0210 | 0.3341          |
+| random+envemp       | 0.019-blind | 0.0882       | 0.0055 | 0.3342          |
+
+Criteria.
+
+| reading | variant     | F1 RepEmp | F1 InfoGain | d       | 2 x combined SEM | (a) | share of medium | (b) | (c) | claim holds |
+|---|---|---|---|---|---|---|---|---|---|---|
+| width   | 0.5-aware   | 0.0548    | 0.2724      | -0.2176 | 0.0225           | no  | 0.0164          | no  | no  | no          |
+| width   | 0.5-blind   | 0.0292    | 0.0464      | -0.0172 | 0.0050           | no  | 0.0166          | no  | no  | no          |
+| width   | 0.125-aware | 0.1168    | 0.3531      | -0.2363 | 0.0402           | no  | 0.0179          | no  | no  | no          |
+| width   | 0.125-blind | 0.0317    | 0.0632      | -0.0315 | 0.0071           | no  | 0.0164          | no  | no  | no          |
+| width   | 0.019-aware | 0.1374    | 0.3965      | -0.2590 | 0.0492           | no  | 0.0201          | no  | no  | no          |
+| width   | 0.019-blind | 0.0360    | 0.0867      | -0.0508 | 0.0114           | no  | 0.0168          | no  | no  | no          |
+| half    | 0.5-aware   | 0.3786    | 0.2724      | 0.1062  | 0.0339           | no  | 0.9586          | yes | no  | no          |
+| half    | 0.5-blind   | 0.0295    | 0.0464      | -0.0169 | 0.0051           | no  | 0.0166          | no  | no  | no          |
+| half    | 0.125-aware | 0.4259    | 0.3531      | 0.0728  | 0.0432           | no  | 0.9539          | yes | no  | no          |
+| half    | 0.125-blind | 0.0316    | 0.0632      | -0.0316 | 0.0071           | no  | 0.0167          | no  | no  | no          |
+| half    | 0.019-aware | 0.5047    | 0.3965      | 0.1082  | 0.0575           | no  | 0.9410          | yes | no  | no          |
+| half    | 0.019-blind | 0.0368    | 0.0867      | -0.0499 | 0.0114           | no  | 0.0169          | no  | no  | no          |
+
+Combinations for which the claim holds, by reading and noise knowledge.
+
+| reading | noise-aware | noise-blind |
+|---|---|---|
+| width   | 0 of 3      | 0 of 3      |
+| half    | 0 of 3      | 0 of 3      |
+
+(a) with the last step as task value, and with F1z.
+
+| reading | variant     | d, last step | 2 x combined SEM | (a) | d, F1z  | 2 x combined SEM | (a) |
+|---|---|---|---|---|---|---|---|
+| width   | 0.5-aware   | -0.2220      | 0.0242           | no  | -0.2103 | 0.0233           | no  |
+| width   | 0.5-blind   | -0.0169      | 0.0049           | no  | -0.0172 | 0.0050           | no  |
+| width   | 0.125-aware | -0.2467      | 0.0430           | no  | -0.2330 | 0.0408           | no  |
+| width   | 0.125-blind | -0.0302      | 0.0067           | no  | -0.0315 | 0.0071           | no  |
+| width   | 0.019-aware | -0.2834      | 0.0534           | no  | -0.2435 | 0.0503           | no  |
+| width   | 0.019-blind | -0.0550      | 0.0112           | no  | -0.0508 | 0.0114           | no  |
+| half    | 0.5-aware   | 0.1340       | 0.0398           | no  | 0.1008  | 0.0358           | no  |
+| half    | 0.5-blind   | -0.0170      | 0.0049           | no  | -0.0169 | 0.0051           | no  |
+| half    | 0.125-aware | 0.0912       | 0.0484           | no  | 0.0633  | 0.0446           | no  |
+| half    | 0.125-blind | -0.0298      | 0.0067           | no  | -0.0316 | 0.0071           | no  |
+| half    | 0.019-aware | 0.1103       | 0.0630           | no  | 0.1060  | 0.0597           | no  |
+| half    | 0.019-blind | -0.0544      | 0.0112           | no  | -0.0499 | 0.0114           | no  |
+
+RepEmp against random.
+
+| reading | variant     | F1 RepEmp | F1 random | gap     | gap in combined SEMs |
+|---|---|---|---|---|---|
+| width   | 0.5-aware   | 0.0548    | 0.2802    | -0.2254 | -19.17               |
+| width   | 0.5-blind   | 0.0292    | 0.0451    | -0.0159 | -6.69                |
+| width   | 0.125-aware | 0.1168    | 0.3451    | -0.2284 | -11.73               |
+| width   | 0.125-blind | 0.0317    | 0.0604    | -0.0287 | -8.17                |
+| width   | 0.019-aware | 0.1374    | 0.3771    | -0.2396 | -9.79                |
+| width   | 0.019-blind | 0.0360    | 0.0882    | -0.0522 | -8.95                |
+| half    | 0.5-aware   | 0.3786    | 0.2802    | 0.0984  | 5.69                 |
+| half    | 0.5-blind   | 0.0295    | 0.0451    | -0.0156 | -6.50                |
+| half    | 0.125-aware | 0.4259    | 0.3451    | 0.0808  | 3.84                 |
+| half    | 0.125-blind | 0.0316    | 0.0604    | -0.0288 | -8.30                |
+| half    | 0.019-aware | 0.5047    | 0.3771    | 0.1276  | 4.45                 |
+| half    | 0.019-blind | 0.0368    | 0.0882    | -0.0514 | -8.81                |
+
+InfoGain against random.
+
+| variant     | F1 InfoGain | F1 random | gap     | gap in combined SEMs |
+|---|---|---|---|---|
+| 0.5-aware   | 0.2724      | 0.2802    | -0.0078 | -0.50                |
+| 0.5-blind   | 0.0464      | 0.0451    | 0.0013  | 0.45                 |
+| 0.125-aware | 0.3531      | 0.3451    | 0.0080  | 0.38                 |
+| 0.125-blind | 0.0632      | 0.0604    | 0.0028  | 0.61                 |
+| 0.019-aware | 0.3965      | 0.3771    | 0.0194  | 0.65                 |
+| 0.019-blind | 0.0867      | 0.0882    | -0.0015 | -0.19                |
+
+Paired test per seed, RepEmp against InfoGain.
+
+| reading | variant     | mean of the differences | SEM    | t      |
+|---|---|---|---|---|
+| width   | 0.5-aware   | -0.2176                 | 0.0107 | -20.29 |
+| width   | 0.5-blind   | -0.0172                 | 0.0016 | -10.87 |
+| width   | 0.125-aware | -0.2363                 | 0.0244 | -9.69  |
+| width   | 0.125-blind | -0.0315                 | 0.0036 | -8.65  |
+| width   | 0.019-aware | -0.2590                 | 0.0331 | -7.82  |
+| width   | 0.019-blind | -0.0508                 | 0.0070 | -7.20  |
+| half    | 0.5-aware   | 0.1062                  | 0.0119 | 8.91   |
+| half    | 0.5-blind   | -0.0169                 | 0.0015 | -11.18 |
+| half    | 0.125-aware | 0.0728                  | 0.0196 | 3.71   |
+| half    | 0.125-blind | -0.0316                 | 0.0036 | -8.88  |
+| half    | 0.019-aware | 0.1082                  | 0.0303 | 3.57   |
+| half    | 0.019-blind | -0.0499                 | 0.0063 | -7.88  |
+
+Held-out tasks, with the SEM over the 30 per-seed means.
+
+| condition           | variant     | F1, held-out | SEM over 150 | SEM over 30 seed means |
+|---|---|---|---|---|
+| repemp-width+envemp | 0.5-aware   | 0.0548       | 0.0030       | 0.0045                 |
+| repemp-width+envemp | 0.5-blind   | 0.0292       | 0.0012       | 0.0015                 |
+| repemp-width+envemp | 0.125-aware | 0.1168       | 0.0129       | 0.0181                 |
+| repemp-width+envemp | 0.125-blind | 0.0317       | 0.0015       | 0.0018                 |
+| repemp-width+envemp | 0.019-aware | 0.1374       | 0.0126       | 0.0176                 |
+| repemp-width+envemp | 0.019-blind | 0.0360       | 0.0020       | 0.0021                 |
+| repemp-half+envemp  | 0.5-aware   | 0.3786       | 0.0130       | 0.0140                 |
+| repemp-half+envemp  | 0.5-blind   | 0.0295       | 0.0013       | 0.0016                 |
+| repemp-half+envemp  | 0.125-aware | 0.4259       | 0.0152       | 0.0167                 |
+| repemp-half+envemp  | 0.125-blind | 0.0316       | 0.0014       | 0.0018                 |
+| repemp-half+envemp  | 0.019-aware | 0.5047       | 0.0195       | 0.0214                 |
+| repemp-half+envemp  | 0.019-blind | 0.0368       | 0.0020       | 0.0026                 |
+| infogain+envemp     | 0.5-aware   | 0.2724       | 0.0109       | 0.0124                 |
+| infogain+envemp     | 0.5-blind   | 0.0464       | 0.0022       | 0.0029                 |
+| infogain+envemp     | 0.125-aware | 0.3531       | 0.0154       | 0.0182                 |
+| infogain+envemp     | 0.125-blind | 0.0632       | 0.0033       | 0.0046                 |
+| infogain+envemp     | 0.019-aware | 0.3965       | 0.0211       | 0.0277                 |
+| infogain+envemp     | 0.019-blind | 0.0867       | 0.0053       | 0.0078                 |
+| random+envemp       | 0.5-aware   | 0.2802       | 0.0114       | 0.0133                 |
+| random+envemp       | 0.5-blind   | 0.0451       | 0.0020       | 0.0024                 |
+| random+envemp       | 0.125-aware | 0.3451       | 0.0146       | 0.0190                 |
+| random+envemp       | 0.125-blind | 0.0604       | 0.0032       | 0.0044                 |
+| random+envemp       | 0.019-aware | 0.3771       | 0.0210       | 0.0279                 |
+| random+envemp       | 0.019-blind | 0.0882       | 0.0055       | 0.0073                 |
+
+Training tasks, with the SEM over the 30 per-seed means.
+
+| condition           | variant     | F1, training | SEM over 150 | SEM over 30 seed means |
+|---|---|---|---|---|
+| repemp-width+envemp | 0.5-aware   | 0.0477       | 0.0028       | 0.0036                 |
+| repemp-width+envemp | 0.5-blind   | 0.0283       | 0.0016       | 0.0021                 |
+| repemp-width+envemp | 0.125-aware | 0.0937       | 0.0116       | 0.0159                 |
+| repemp-width+envemp | 0.125-blind | 0.0316       | 0.0023       | 0.0031                 |
+| repemp-width+envemp | 0.019-aware | 0.1059       | 0.0132       | 0.0186                 |
+| repemp-width+envemp | 0.019-blind | 0.0339       | 0.0038       | 0.0046                 |
+| repemp-half+envemp  | 0.5-aware   | 0.2625       | 0.0101       | 0.0105                 |
+| repemp-half+envemp  | 0.5-blind   | 0.0273       | 0.0015       | 0.0020                 |
+| repemp-half+envemp  | 0.125-aware | 0.3255       | 0.0146       | 0.0147                 |
+| repemp-half+envemp  | 0.125-blind | 0.0277       | 0.0018       | 0.0026                 |
+| repemp-half+envemp  | 0.019-aware | 0.3274       | 0.0204       | 0.0229                 |
+| repemp-half+envemp  | 0.019-blind | 0.0282       | 0.0030       | 0.0040                 |
+| infogain+envemp     | 0.5-aware   | 0.1864       | 0.0083       | 0.0096                 |
+| infogain+envemp     | 0.5-blind   | 0.0441       | 0.0023       | 0.0033                 |
+| infogain+envemp     | 0.125-aware | 0.2748       | 0.0145       | 0.0158                 |
+| infogain+envemp     | 0.125-blind | 0.0601       | 0.0038       | 0.0054                 |
+| infogain+envemp     | 0.019-aware | 0.2410       | 0.0192       | 0.0263                 |
+| infogain+envemp     | 0.019-blind | 0.0647       | 0.0062       | 0.0078                 |
+| random+envemp       | 0.5-aware   | 0.1858       | 0.0095       | 0.0109                 |
+| random+envemp       | 0.5-blind   | 0.0434       | 0.0025       | 0.0033                 |
+| random+envemp       | 0.125-aware | 0.2499       | 0.0151       | 0.0182                 |
+| random+envemp       | 0.125-blind | 0.0618       | 0.0046       | 0.0058                 |
+| random+envemp       | 0.019-aware | 0.2295       | 0.0185       | 0.0214                 |
+| random+envemp       | 0.019-blind | 0.0767       | 0.0073       | 0.0103                 |
+
+Numbers of the paper.
+
+| reading | variant     | F1 RepEmp (0.703)      | F1 InfoGain (0.425)    | F1 random (0.376)      | gap (0.278)              | share of medium (0.63) |
+|---|---|---|---|---|---|---|
+| width   | 0.5-aware   | 0.0548 (-92.2%, named) | 0.2724 (-35.9%, named) | 0.2802 (-25.5%, named) | -0.2176 (-178.3%, named) | 0.0164 (-97.4%, named) |
+| width   | 0.5-blind   | 0.0292 (-95.8%, named) | 0.0464 (-89.1%, named) | 0.0451 (-88.0%, named) | -0.0172 (-106.2%, named) | 0.0166 (-97.4%, named) |
+| width   | 0.125-aware | 0.1168 (-83.4%, named) | 0.3531 (-16.9%, named) | 0.3451 (-8.2%)         | -0.2363 (-185.0%, named) | 0.0179 (-97.2%, named) |
+| width   | 0.125-blind | 0.0317 (-95.5%, named) | 0.0632 (-85.1%, named) | 0.0604 (-83.9%, named) | -0.0315 (-111.3%, named) | 0.0164 (-97.4%, named) |
+| width   | 0.019-aware | 0.1374 (-80.5%, named) | 0.3965 (-6.7%)         | 0.3771 (+0.3%)         | -0.2590 (-193.2%, named) | 0.0201 (-96.8%, named) |
+| width   | 0.019-blind | 0.0360 (-94.9%, named) | 0.0867 (-79.6%, named) | 0.0882 (-76.5%, named) | -0.0508 (-118.3%, named) | 0.0168 (-97.3%, named) |
+| half    | 0.5-aware   | 0.3786 (-46.2%, named) | 0.2724 (-35.9%, named) | 0.2802 (-25.5%, named) | 0.1062 (-61.8%, named)   | 0.9586 (+52.2%, named) |
+| half    | 0.5-blind   | 0.0295 (-95.8%, named) | 0.0464 (-89.1%, named) | 0.0451 (-88.0%, named) | -0.0169 (-106.1%, named) | 0.0166 (-97.4%, named) |
+| half    | 0.125-aware | 0.4259 (-39.4%, named) | 0.3531 (-16.9%, named) | 0.3451 (-8.2%)         | 0.0728 (-73.8%, named)   | 0.9539 (+51.4%, named) |
+| half    | 0.125-blind | 0.0316 (-95.5%, named) | 0.0632 (-85.1%, named) | 0.0604 (-83.9%, named) | -0.0316 (-111.4%, named) | 0.0167 (-97.4%, named) |
+| half    | 0.019-aware | 0.5047 (-28.2%, named) | 0.3965 (-6.7%)         | 0.3771 (+0.3%)         | 0.1082 (-61.1%, named)   | 0.9410 (+49.4%, named) |
+| half    | 0.019-blind | 0.0368 (-94.8%, named) | 0.0867 (-79.6%, named) | 0.0882 (-76.5%, named) | -0.0499 (-118.0%, named) | 0.0169 (-97.3%, named) |
