@@ -39,7 +39,7 @@ Words used here. A variable is one of the 10 flasks. A property is one of the th
 - P14. One Bayesian belief tracker serves all conditions. The learned edges are those whose posterior is above .5. The paper gives no update rule for the tracker. (page 21)
 - P15. A condition pairs one level rule with one intervention rule. The rules are RepEmp, EnvEmp, InfoGain and uniform random. Factored means RepEmp for the level and EnvEmp for the intervention. All conditions use the same task order. The paper names these rules for Experiment 2 but does not define them there. (pages 7, 21)
 - P16. Level rules. The paper defines them in Appendix D.3. That appendix belongs to Experiment 1, where the rules score the choices of human participants. Appendix C.1 points to D.3 for both decisions. (pages 18, 20, 21)
-  - RepEmp(l) = I(U; Gamma_G(l) | M_t). This is the mutual information between a candidate intervention U and the goal outcomes at level l, given the current belief graph M_t. The goals are a fixed set of probe goals. A goal counts as achieved by a candidate intervention if M_t predicts an outcome no further from the target than the bin width of the goal. Goals that level l cannot express are left out.
+  - RepEmp(l) = I(U; Gamma_G(l) | M_t). This is the mutual information between a candidate intervention U and the goal outcomes at level l, given the current belief graph M_t. The goals are a fixed set of probe goals. In the words of the paper, a candidate intervention achieves a goal "when its predicted outcome under Mt lands within the goal's bin width". The paper does not say how far from the target such an outcome may be. A6.5 gives two readings. Goals that level l cannot express are left out.
   - EnvEmp(l) = log2 of the sum, over interventions u, of B(l) to the power |reach(u; M_t)|. The paper says only that B(l) is one of 2, 4 and 8. We read it as the number of bins of the level, so 2 for coarse, 4 for medium and 8 for fine.
   - InfoGain(l) is a product of two things. One is the chance that unresolved structure is detected at level l. The other is the posterior entropy that this structure still has.
 - P17. Intervention rules, also from Appendix D.3. (page 21)
@@ -212,10 +212,11 @@ To test later. A reliability that also uses the belief of the edge. Goals that a
 3. eps is .05, for the level and for the pair.
 4. Draws. They are made on the choices stream of the run (A10.4), in this order.
    - x = rng.random().
-   - If x < eps, the candidates are all options. Otherwise they are the options whose score is equal to the highest score, compared as floats.
+   - If x < eps, the candidates are all options. Otherwise, with m the highest score, they are the options whose score is at least m - 1e-9 * max(1, |m|) (item 6).
    - k = rng.integers(0, number of candidates). This draw is always made, also when there is one candidate.
    - The choice is candidate k. Levels are listed in the order coarse, medium, fine. Pairs are listed in the order of the visible pairs of the task.
 5. The uniform random rules of A12 do not use the selection. They make their one draw as before.
+6. Near ties. Two scores that are equal in exact arithmetic can differ in the last bit of a float, because the log-odds behind them were summed in another order. Which of the two floats is larger can then depend on the platform, through the last bit of exp. The margin of item 4 makes such scores a tie, as item 2 asks. It is far below any real difference between two scores. NOTES.md has the finding (Check results, 10 December 2026).
 
 Reason. The paper does not say how a score becomes a choice in Experiment 2. In its flat, R-coarse and R-fine columns (group 1), Table 7 has a lowest share of .02 and a highest share of .97. With eps = .05 a level that never has the highest score gets a share of .05 / 3 = .017, and a level that always has it gets .967. For the pair the paper gives no number. One selection is used for both choices. In tries without exploration for the pair, the learner stayed on a few pairs (NOTES.md, tries of 7 December 2026, the rules).
 
