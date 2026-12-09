@@ -268,7 +268,72 @@ An overlap in the tuning rules. The last row of Table 7 names the fixed level wi
 - No gate tests which fixed level is best in R-medium. The comparison is printed and reported, and nothing is chosen with it.
 - If the round of corrections of rule 3 is used, the write-up says that the best fixed level in R-medium was known at that time.
 
-Verdict rule. It is not written yet. It is written into this file before the first run that produces a group 3 number.
+Verdict rule. It is in the section "Verdict rule" below. It was written on 10 December 2026, before the first run that produces a group 3 number.
+
+## Verdict rule
+
+Written on 10 December 2026, before any run of a condition of A16 in R-medium. The commit that adds this section is the freeze of rule 2 for the rules (A6, A7, A13, A14, A16), with A7 as changed on 10 December 2026 (A7.4, A7.6). From here on no setting changes. The round of corrections of rule 3 ends with the first run in R-medium of a condition of A16. No round of corrections was used.
+
+The claim numbers (.703, .425, .376, the gap .278 and the medium share .63) are used in this section only to judge the result, as CLAUDE.md does. No setting is chosen with them.
+
+### What was known when this was written
+
+- Everything in this file and in SPEC.md, the claim in CLAUDE.md, and Tables 6 and 7 of the paper.
+- Which level each RepEmp rule prefers in R-medium. It follows from A6.8 and the noise of R-medium (P7), and needs no run. The table gives s(l) for coarse / medium / fine. While n is 1 or more, a rule takes the level with the highest score in 95 of 100 choices (A7). While n is 0, the three scores tie.
+
+| Reading | noise-aware, R-medium | Preferred | noise-blind, every regime | Preferred |
+|---|---|---|---|---|
+| width | 1.999 / 6.000 / 7.043 | fine | 2.000 / 6.000 / 13.996 | fine |
+| half | 1.734 / 5.998 / 3.767 | medium | 2.000 / 5.998 / 12.933 | fine |
+
+  So only the three noise-aware variants with reading "half" are expected to choose medium mostly. The planning assistant worked out the preferred levels by hand before the reading was fixed (entry of the rule tries, 7 December). The numbers of this table were computed after A6 was fixed.
+- The fixed-level runs in R-medium (Check results, gate G2). Under the reading of each variant, medium at 0.5 has .71 to .72 there, coarse at 2.0 has .03 to .20 and fine at 3.0 has .00 to .09.
+- Gate G2 failed for every variant. Our learner loses more from steps at a noisy level than the learner of the paper (entry "After gate G2").
+- The level shares of the runs of 7 December in flat, R-coarse and R-fine, and that 31 of those runs depend on the platform (Check results, 10 December 2026).
+
+### Main analysis
+
+1. Runs. scripts/level_rules.py R-medium, from a clean commit whose selection has the margin of A7.4. The four conditions of A16, the six tracker variants, seeds 0 to 29, the noise model "observation" (A9.8).
+2. Values. For each condition and variant, the table value of F1 on the held-out tasks (A8.8), with the mean over the steps as task value (A8.7). Its SEM over the 150 seed-task instances, with n - 1 (A8.9). For each RepEmp condition and variant, the share of medium among all level choices of the 30 seeds and the ten tasks.
+3. Combinations. A combination is one of the two RepEmp conditions (reading "width" or "half") together with one of the six variants. There are 12. Each is compared with InfoGain of the same variant.
+
+### Criteria for a combination
+
+- (a) Gap. d = F1(RepEmp) - F1(InfoGain). (a) holds when d >= 2 * sqrt(SEM(RepEmp)^2 + SEM(InfoGain)^2) and d >= .139. The number .139 is half of the gap of the claim.
+- (b) Medium. (b) holds when the share of medium is above .5.
+- (c) Gate. (c) holds when the variant passed gate G2. No variant passed it.
+
+The claim holds in our runs for a combination when (a) and (b) hold.
+
+### Verdict
+
+- verified. It needs (a), (b) and (c) for every combination whose variant passed G2, and at least one such combination. No variant passed G2, so the verdict cannot be verified.
+- falsified. It needs (a) or (b) to fail in all 12 combinations, and an answer of the authors that confirms A5 and A6 as their method. Without such an answer it is not given.
+- inconclusive. Every other case.
+
+The justification of the verdict says the following.
+
+- For which combinations the claim holds in our runs, grouped by the reading of A6.5 and the noise knowledge of A5.6. If it holds for some combinations and not for others, it names the assumption that decides it.
+- That G2 failed for every variant, and the direction of the bias. A rule that keeps away from noisy levels gains more in our runs than in the paper.
+
+### Side views
+
+They are reported and do not change the verdict.
+
+- (a) with the last step as task value, and (a) with F1z.
+- RepEmp against random: the gap, and the gap in combined SEMs.
+- InfoGain against random. They choose levels with the same distribution (A14.4), so their gap is chance. It is given in combined SEMs.
+- A paired test per seed of RepEmp against InfoGain. For each seed, the mean of the five held-out task values of each condition, and their difference. The mean of the 30 differences, its SEM with n - 1, and t = mean / SEM.
+- The SEM over the 30 per-seed means (A8.9), next to the SEM over the 150 instances.
+- The same table values for the training tasks.
+
+### Numbers of the paper
+
+The F1 values .703 (RepEmp), .425 (InfoGain) and .376 (random), the gap .278 and the medium share .63 are put next to ours, with the relative deviation (ours minus the paper, divided by the paper). A deviation above 15% is named in the write-up. It does not change the verdict.
+
+### Failures
+
+If a run fails or a result file is missing, there is no verdict. The failure is logged and reported.
 
 ## Check results
 
@@ -416,3 +481,17 @@ The table gives the shares of coarse, medium and fine over all choices, as the r
 | random+envemp | flat | no row | .333 to .333 | .333 to .333 | .334 to .334 |
 | random+envemp | R-coarse | no row | .332 to .333 | .333 to .334 | .334 to .334 |
 | random+envemp | R-fine | no row | .332 to .333 | .333 to .333 | .334 to .334 |
+
+### 10 December 2026. Results that depend on the platform.
+
+Checked outside the repository. A second program, written without the code of the repository, made all 2,160 runs of the level rules in flat, R-coarse and R-fine on Linux. 2,129 runs equal the result files in every digit. 31 runs differ. All 31 are RepEmp conditions with start belief .5, in flat and R-fine. For these runs the code of the repository, run on Linux, gives the numbers of the second program and not those of the result files, which were made on Windows.
+
+Cause. The EnvEmp scores of two pairs are often equal in exact arithmetic while their floats differ in the last bit, because the log-odds behind them were summed in another order. The old A7.4 chose the pair with the larger float. Which float is larger can depend on the last bit of exp, and that bit can differ between platforms. In some runs of the second program such near ties came up several hundred times in the 10,000 steps.
+
+Test. In the 31 runs, a change of the last bit of exp at random changed every run. With the margin of the new A7.4 it changed none.
+
+What is done.
+
+- A7.4 treats every score within 1e-9 * max(1, |m|) of the highest score m as equal to it (SPEC.md A7.4, A7.6).
+- The runs of the level rules in flat, R-coarse and R-fine are made again with it. Their entry replaces the entry "Level shares against Table 7, group 1 columns" of 7 December, which stays in this file.
+- The fixed-level runs do not use the selection (A7.5). They stay as they are.
