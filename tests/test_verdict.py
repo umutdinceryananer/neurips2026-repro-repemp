@@ -6,6 +6,7 @@ anywhere else.
 
 import importlib.util
 import itertools
+import json
 import math
 from pathlib import Path
 
@@ -289,6 +290,45 @@ def test_verdict_script_on_made_up_files(tmp_path, monkeypatch, capsys):
     assert "0.6200 (-11.8%)" in paper and "0.4200 (-1.2%)" in paper and "0.3700 (-1.6%)" in paper
     assert "0.2000 (-28.1%, named)" in paper and "0.3000 (-52.4%, named)" in paper
 
+    # results.json, from the same numbers. There is no results/run_info.json here.
+    data = json.loads((tmp_path / "results.json").read_text(encoding="ascii"))
+    assert list(data) == ["claim_id", "verdict", "entrypoint", "hardware", "runtime_min",
+                          "reported", "measured", "tolerance"]
+    assert (data["claim_id"], data["verdict"], data["entrypoint"]) == (
+        "2609.02322/table-2", "inconclusive", "reproduce.py")
+    assert data["hardware"] is None and data["runtime_min"] is None
+    assert data["reported"] == {"f1_repemp": 0.703, "f1_infogain": 0.425, "f1_random": 0.376,
+                                "gap": 0.278, "medium_share": 0.63}
+    assert [(m["reading"], m["variant"]) for m in data["measured"]] == [
+        (reading, n) for reading in ("width", "half") for n in NAMES]
+    for m in data["measured"]:
+        assert list(m) == ["reading", "variant", "f1_repemp", "sem_repemp", "f1_infogain",
+                           "sem_infogain", "f1_random", "gap", "medium_share", "criterion_a",
+                           "criterion_b", "criterion_c", "claim_holds"]
+        row = by[(m["reading"], m["variant"])]
+        assert [f"{m[k]:.4f}" for k in ("f1_repemp", "f1_infogain", "gap", "medium_share")] == [
+            row[2], row[3], row[4], row[7]]
+        assert f"{2 * math.sqrt(m['sem_repemp'] ** 2 + m['sem_infogain'] ** 2):.4f}" == row[5]
+        assert ["yes" if m[k] else "no" for k in ("criterion_a", "criterion_b", "criterion_c",
+                                                   "claim_holds")] == [row[6], row[8], row[9], row[10]]
+        assert m["f1_random"] == pytest.approx(0.37, abs=1e-12)
+    assert "(criterion a)" in data["tolerance"] and "(criterion b)" in data["tolerance"]
+    assert '2 combined SEMs and by at least 0.139' in data["tolerance"]
+    assert 'NOTES.md, section "Verdict rule"' in data["tolerance"]
+
+
+def test_results_json_takes_the_run_info(tmp_path, monkeypatch):
+    script = load_script()
+    monkeypatch.setattr(script, "REPO", tmp_path)
+    write_files(tmp_path / "results")
+    info = {"wall_time_min": 49.3, "jobs": 4, "logical_cores": 12, "os": "Windows",
+            "python": "3.14.3", "numpy": "2.5.5"}
+    (tmp_path / "results" / "run_info.json").write_text(json.dumps(info), encoding="ascii")
+    script.main()
+    data = json.loads((tmp_path / "results.json").read_text(encoding="ascii"))
+    assert data["hardware"] == "CPU only, 12 logical cores, Windows"
+    assert data["runtime_min"] == 49.3
+
 
 def test_verdict_script_verified_when_the_g2_variants_hold(tmp_path, monkeypatch):
     script = load_script()
@@ -313,6 +353,7 @@ def test_no_verdict_when_a_file_is_missing(tmp_path, monkeypatch, missing):
     with pytest.raises(ValueError, match="is missing, so there is no verdict"):
         script.main()
     assert not (tmp_path / "results" / "verdict.md").exists()
+    assert not (tmp_path / "results.json").exists()
 
 
 def test_no_verdict_when_a_file_is_not_complete(tmp_path, monkeypatch):
@@ -322,3 +363,4 @@ def test_no_verdict_when_a_file_is_not_complete(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="exactly once"):
         script.main()
     assert not (tmp_path / "results" / "verdict.md").exists()
+    assert not (tmp_path / "results.json").exists()

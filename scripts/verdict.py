@@ -9,7 +9,10 @@ results/fixed_levels_<regime>.csv, from which gate G2 is computed again
 (gates.py). It computes what the section "Verdict rule" lists: the main
 analysis, the criteria of the 12 combinations, the verdict, the side views and
 the numbers of the paper. The text is printed and written to
-results/verdict.md, over an older one.
+results/verdict.md, over an older one. The same numbers go into results.json
+in the project root, for programs. Its fields "hardware" and "runtime_min"
+come from results/run_info.json, which reproduce.py writes, and are null if
+that file is missing.
 
 If a file is missing or not complete, it gives no verdict and writes nothing:
 it stops with an error, which run_logged writes into the log (NOTES.md
@@ -17,8 +20,10 @@ it stops with an error, which run_logged writes into the log (NOTES.md
 under logs/ (CLAUDE.md rule 8).
 """
 
+import json
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -133,8 +138,18 @@ def deviation(ours: float, paper: float) -> str:
     return f"{ours:.4f} ({r:+.1%}{', named' if abs(r) > NAMED_DEVIATION else ''})"
 
 
-def report_text(runs: dict, g2: dict) -> str:
-    """The text of results/verdict.md."""
+class Analysis(NamedTuple):
+    """The main analysis: held-out table values, shares of medium, criteria and the verdict."""
+
+    held: dict
+    share: dict
+    combos: list
+    criteria: dict
+    result: str
+
+
+def analyse(runs: dict, g2: dict) -> Analysis:
+    """The numbers that results/verdict.md and results.json both come from."""
     held = {(c, n): value(runs, c, n) for c in CONDITIONS for n in NAMES}
     share = {(c, n): medium_share(runs, c, n) for c in CONDITIONS for n in NAMES}
     combos = [(reading, name) for reading in REPEMP for name in NAMES]
@@ -145,7 +160,69 @@ def report_text(runs: dict, g2: dict) -> str:
         criteria[(reading, name)] = Combination(
             criterion_a(d, rep.sem, info.sem), criterion_b(share[(REPEMP[reading], name)]), g2[name]
         )
-    result = verdict(criteria.values(), AUTHORS_CONFIRM_A5_A6)
+    return Analysis(held, share, combos, criteria, verdict(criteria.values(), AUTHORS_CONFIRM_A5_A6))
+
+
+# One sentence with criteria (a) and (b), for results.json.
+TOLERANCE = (
+    f"The claim holds for a combination when RepEmp beats InfoGain on held-out F1 by at least"
+    f" {SEM_FACTOR} combined SEMs and by at least {GAP_FLOOR}, half of the reported gap"
+    f" (criterion a), and RepEmp chooses medium in more than {MEDIUM_FLOOR:.0%} of its choices"
+    ' (criterion b); see NOTES.md, section "Verdict rule".'
+)
+
+
+def read_run_info() -> dict | None:
+    """The content of results/run_info.json, or None if the file is missing."""
+    path = REPO / "results" / "run_info.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="ascii"))
+
+
+def results_data(runs: dict, g2: dict, info: dict | None) -> dict:
+    """The content of results.json, from the same numbers as results/verdict.md."""
+    a = analyse(runs, g2)
+    measured = []
+    for reading, name in a.combos:
+        rep, inf, rnd = (a.held[(c, name)] for c in (REPEMP[reading], INFOGAIN, RANDOM))
+        c = a.criteria[(reading, name)]
+        measured.append({
+            "reading": reading,
+            "variant": name,
+            "f1_repemp": rep.mean,
+            "sem_repemp": rep.sem,
+            "f1_infogain": inf.mean,
+            "sem_infogain": inf.sem,
+            "f1_random": rnd.mean,
+            "gap": rep.mean - inf.mean,
+            "medium_share": a.share[(REPEMP[reading], name)],
+            "criterion_a": c.a,
+            "criterion_b": c.b,
+            "criterion_c": c.c,
+            "claim_holds": c.claim_holds,
+        })
+    return {
+        "claim_id": "2609.02322/table-2",
+        "verdict": a.result,
+        "entrypoint": "reproduce.py",
+        "hardware": None if info is None else f"CPU only, {info['logical_cores']} logical cores, {info['os']}",
+        "runtime_min": None if info is None else info["wall_time_min"],
+        "reported": {
+            "f1_repemp": PAPER_F1["repemp"],
+            "f1_infogain": PAPER_F1["infogain"],
+            "f1_random": PAPER_F1["random"],
+            "gap": PAPER_GAP,
+            "medium_share": PAPER_MEDIUM,
+        },
+        "measured": measured,
+        "tolerance": TOLERANCE,
+    }
+
+
+def report_text(runs: dict, g2: dict) -> str:
+    """The text of results/verdict.md."""
+    held, share, combos, criteria, result = analyse(runs, g2)
 
     lines = [
         "# Main comparison in R-medium",
@@ -272,9 +349,12 @@ def report_text(runs: dict, g2: dict) -> str:
 
 
 def main() -> str:
-    """Read the files, write results/verdict.md and print it. Returns its text."""
-    text = report_text(*read_inputs())
+    """Read the files, write results/verdict.md and results.json, and print the first. Returns its text."""
+    runs, g2 = read_inputs()
+    text = report_text(runs, g2)
+    data = json.dumps(results_data(runs, g2, read_run_info()), indent=2) + "\n"
     (REPO / "results" / "verdict.md").write_text(text, encoding="ascii", newline="\n")
+    (REPO / "results.json").write_text(data, encoding="ascii", newline="\n")
     print(text, end="")
     return text
 
