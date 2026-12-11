@@ -718,3 +718,59 @@ Numbers of the paper.
 | half    | 0.125-blind | 0.0316 (-95.5%, named) | 0.0632 (-85.1%, named) | 0.0604 (-83.9%, named) | -0.0316 (-111.4%, named) | 0.0167 (-97.4%, named) |
 | half    | 0.019-aware | 0.5047 (-28.2%, named) | 0.3965 (-6.7%)         | 0.3771 (+0.3%)         | 0.1082 (-61.1%, named)   | 0.9410 (+49.4%, named) |
 | half    | 0.019-blind | 0.0368 (-94.8%, named) | 0.0867 (-79.6%, named) | 0.0882 (-76.5%, named) | -0.0499 (-118.0%, named) | 0.0169 (-97.3%, named) |
+
+### 12 December 2026. Justification of the verdict.
+
+Checked outside the repository. A second program, written without the code of the repository, made all 2,880 runs of the level rules in the four regimes on Linux, with the margin of A7.4. It was started for R-medium after the freeze commit 21fca62 existed. All 201,600 values of the four result files (four task values and three level counts per run and task) equal its values in every digit. The result files were made on Windows. So the runs no longer depend on the platform. The criteria table of results/verdict.md was computed again from results/level_rules_R-medium.csv and is the same.
+
+Verdict: inconclusive, by the rule of 10 December.
+
+- verified is not open. No variant passed gate G2.
+- falsified is not given. (a) or (b) fails in all 12 combinations, but there is no answer of the authors that confirms A5 and A6 as their method.
+
+What the runs show. The 12 combinations fall into three groups.
+
+| Reading (A6.5) | Noise knowledge (A5.6) | Level that RepEmp chooses mostly | F1 of RepEmp minus F1 of InfoGain, held-out | (a) | (b) |
+|---|---|---|---|---|---|
+| half | noise-aware | medium, .941 to .959 of its choices | +.073 to +.108 | no | yes |
+| width | noise-aware | fine, .960 to .967 | -.259 to -.218 | no | no |
+| half and width | noise-blind | fine, .966 to .967 | -.051 to -.017 | no | no |
+
+- "half" with a noise-aware learner. The direction of the claim is there. RepEmp chooses medium mostly and is above InfoGain in all three variants, by 3.4 to 6.3 combined SEMs. The t of the paired test per seed is 3.6 to 8.9. The size of the claim is not there. The gap is .073 to .108. The paper has .278, and the floor of criterion (a) is .139.
+- "width" with a noise-aware learner. The RepEmp score has fine on top (7.043 against 6.000 for medium, section "Verdict rule"). Fine has the noise 3.0 in R-medium. RepEmp ends far below InfoGain.
+- A noise-blind learner. It takes the noise as 0.5 at every level, so the RepEmp score has fine on top with both readings. Its tracker also takes noise for effects (entry "After gate G2"). No level rule comes above .09.
+
+So the result is decided by two things that the paper does not state.
+
+- How far from its target an outcome may be to count as "within the goal's bin width" (P16, A6.5).
+- Whether the learner knows the noise of the level that it uses (A5.6, A6.7).
+
+The preferred levels were written down before the run (section "Verdict rule", first table). The runs agree with them in all 12 combinations.
+
+The criterion of the claim card. In CLAUDE.md the claim counts as falsified if RepEmp does not beat InfoGain by clearly more than the combined SEM (a gap well below the reported .278), or if RepEmp does not mostly choose medium. In the three combinations of "half" with a noise-aware learner, RepEmp beats InfoGain by more than three combined SEMs and mostly chooses medium, and the gap is well below .278. Our rule fixed "well below" as the floor of .139 before the run. In the other nine combinations RepEmp does not beat InfoGain and does not choose medium.
+
+Why our numbers are not those of the paper.
+
+- The tracker. Gate G2 failed for every variant. Our learner gains less from a step at a noisy level than the learner of the paper (entry "After gate G2"). A rule that keeps away from the noisy levels gains more from this in our runs than in the paper. Our gap is still smaller than the gap of the paper.
+- EnvEmp. In our runs the pair rule of A13 lowers F1. The table gives held-out F1 for the noise-aware variants. The runs with uniform random pairs are the fixed-level runs (results/fixed_levels_R-medium.csv and results/fixed_levels_flat.csv).
+
+| Variant | R-medium, fixed medium, uniform random pairs | R-medium, RepEmp "half" with EnvEmp | flat, fixed fine, uniform random pairs | flat, RepEmp "width" with EnvEmp |
+|---|---|---|---|---|
+| 0.5-aware | .833 | .379 | .839 | .516 |
+| 0.125-aware | .863 | .426 | .865 | .641 |
+| 0.019-aware | .880 | .505 | .874 | .725 |
+
+  RepEmp "half" chooses medium in .941 to .959 of its steps in R-medium, and RepEmp "width" chooses fine in .924 to .939 of its steps in flat. So most of the difference in each pair of columns comes from the pair rule. In Table 2 of the paper it is the other way round. RepEmp with EnvEmp has .703 there and RepEmp with random interventions has .507. So A13 does not do what the EnvEmp of the paper does. All level rules of the main comparison use A13, so it lowers every row.
+- The share of medium. Ours is .941 to .959 for "half" with a noise-aware learner, and the paper has .63. Our RepEmp score does not depend on the beliefs while n is 1 or more (A6.9). The score of the paper seems to depend on them.
+- InfoGain against random. They choose levels with the same distribution (A14.4). Their gap is between -.008 and +.019, at most 0.65 combined SEMs. In the paper InfoGain is .049 above random.
+
+Deviations above 15% (section "Verdict rule", numbers of the paper). They are in the last table of results/verdict.md. For "half" with a noise-aware learner: F1 of RepEmp is 28% to 46% below the paper, the gap is 61% to 74% below, and the share of medium is 49% to 52% above. For the noise-aware variants with the start beliefs .5, .125 and .019, F1 of InfoGain is 36%, 17% and 7% below the paper, and F1 of random is 26% below, 8% below and 0.3% above. For the noise-blind variants both are 77% to 89% below.
+
+What an answer of the authors could settle.
+
+1. How the noise of a level enters the reliability of a goal, and how "within the goal's bin width" is meant (A6.5).
+2. Whether the learner knows the noise of each level (A5.6).
+3. The update rule of the tracker (A5).
+4. The EnvEmp score and how a score becomes a choice (A13, A7).
+
+The round of corrections of rule 3 was not used. It ended with the first run in R-medium.
