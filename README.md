@@ -8,7 +8,9 @@ pinned: false
 license: mit
 ---
 
-# repro-wu
+# Reproduction of RepEmp granularity selection (arXiv 2609.02322)
+
+[Paper](https://arxiv.org/abs/2609.02322) | [Write-up as a page](https://huggingface.co/spaces/umutyananer/repro-wu-2609-02322) | [Results dataset](https://huggingface.co/datasets/umutyananer/repro-wu-2609-02322-results) | [Agent trace](https://huggingface.co/datasets/umutyananer/repro-wu-2609-02322-trace)
 
 Reproduction of one claim from "What Is Worth Representing? Representational Empowerment for Continual Model Construction" (arXiv 2609.02322, NeurIPS 2026), made for the NeurIPS 2026 x ML Intern Repro Hackathon.
 
