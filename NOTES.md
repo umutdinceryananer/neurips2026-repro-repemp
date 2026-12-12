@@ -789,3 +789,12 @@ Checks made outside the repository, with the second program that is written with
 A source. The public reviews of the paper on OpenReview (forum id m9oKQZGDlw) were read on the planning side before 4 December 2026, since the first mail to the authors asks about them, and again on 12 December 2026 after the main run. In their reply to reviewer 3FLh the authors write that the RepEmp rule of the submitted paper is a closed-form specialization that uses an estimate of the signal bandwidth of the task, which corresponds to medium resolution, and that a data-driven estimator was added for the reply. The paper gives neither rule. No entry of SPEC.md points to the reviews. Our RepEmp score (A6) has no term for the bandwidth of the task, since CLAUDE.md rule 2 allows no built-in preference for medium. This can be one more reason why our gap and our medium share differ from the paper. The reviews are not a reproduction by other people (CLAUDE.md rule 12).
 
 The authors. One of the first authors was asked by e-mail on 4 December 2026 about the open parts of Experiment 2, and was sent our results on 12 December 2026. There is no answer so far.
+
+### 12 December 2026. Two fixes after the submission.
+
+No result, no code of the study and no number changes.
+
+- Trace file. The viewer of the Hub could not read the published trace (dataset umutyananer/repro-wu-2609-02322-trace), because 7 raw line-separator characters (U+2028) stood inside JSON strings, on 6 of the 7,625 lines. The file was replaced. The published trace file is the output of scripts/scrub_trace.py with these characters written as JSON escapes. Every line parses to the same JSON value as before. The sha256 was c28b5a0e654949d85054d28da48d1eb07d39cda8fe24caf91c2b2e0a00eff481 and is now 2952d16ea014de4895065c37b7ccfe94c87d2e7b74e3e96ba24a56d7b46ea632.
+- Page of the Space (index.html). The arXiv link now opens in a new tab, because the Hub shows the page in a frame and arXiv does not allow that. A new section "Datasets" links the trace dataset and the results dataset.
+
+These fixes are not in the published trace, which ends before them.

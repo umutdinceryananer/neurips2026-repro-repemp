@@ -15,7 +15,7 @@ code { background: #f0f0f0; padding: 0 .2rem; }
 </head>
 <body>
 <h1>Repro of RepEmp granularity selection</h1>
-<p>One claim from "What Is Worth Representing? Representational Empowerment for Continual Model Construction" (<a href="https://arxiv.org/abs/2609.02322">arXiv 2609.02322</a>, NeurIPS 2026), reproduced for the NeurIPS 2026 x ML Intern Repro Hackathon.</p>
+<p>One claim from "What Is Worth Representing? Representational Empowerment for Continual Model Construction" (<a href="https://arxiv.org/abs/2609.02322" target="_blank" rel="noopener">arXiv 2609.02322</a>, NeurIPS 2026), reproduced for the NeurIPS 2026 x ML Intern Repro Hackathon.</p>
 <h2>Verdict</h2>
 <p>inconclusive.</p>
 <p>There is no public code for this experiment, and the paper does not state several parts that the result depends on. The simulation is written from the paper, with 12 combinations of assumptions. In 3 of the 12, RepEmp chooses the medium granularity in .94 to .96 of its decisions and has a higher held-out F1 than InfoGain, by .07 to .11 (3.4 to 6.3 combined SEMs). The paper reports a gap of .278 and a medium share of .63. In the other 9, RepEmp chooses the fine granularity and is below InfoGain. The simulation failed one of its two checks against Table 6 of the paper, so no result here can count as verified.</p>
@@ -29,6 +29,11 @@ code { background: #f0f0f0; padding: 0 .2rem; }
 <tr><td>RepEmp minus InfoGain</td><td>.278</td><td>+.106, +.073, +.108</td><td>-.259 to -.017</td></tr>
 <tr><td>Share of medium in the choices of RepEmp</td><td>.63</td><td>.959, .954, .941</td><td>.016 to .020</td></tr>
 </table>
+<h2>Datasets</h2>
+<ul>
+<li><a href="https://huggingface.co/datasets/umutyananer/repro-wu-2609-02322-trace" target="_blank" rel="noopener">repro-wu-2609-02322-trace</a> has the session file of the coding agent, with personal data replaced by placeholders.</li>
+<li><a href="https://huggingface.co/datasets/umutyananer/repro-wu-2609-02322-results" target="_blank" rel="noopener">repro-wu-2609-02322-results</a> has the generated worlds and the result tables.</li>
+</ul>
 <h2>Files</h2>
 <ul>
 <li><a href="README.md">README.md</a> has the write-up, the scope and how to run.</li>
