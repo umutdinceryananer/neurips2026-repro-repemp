@@ -774,3 +774,18 @@ What an answer of the authors could settle.
 4. The EnvEmp score and how a score becomes a choice (A13, A7).
 
 The round of corrections of rule 3 was not used. It ended with the first run in R-medium.
+
+### 12 December 2026. Outside checks and a source that were not recorded before.
+
+The write-up (README.md) states the points below. This entry records them. No setting and no result changes.
+
+Checks made outside the repository, with the second program that is written without the code of the repository, on Linux.
+
+- Fixed-level runs in flat. All 21,600 values of results/fixed_levels_flat.csv equal the values of the second program in every digit. This was checked on 7 December, before the entry of gate G1 was written, and again on 12 December against the committed file. With the 64,800 values of the other three regimes (entry "After gate G2"), all 86,400 values of the four fixed-level files are checked between Windows and Linux.
+- Level rules. All 201,600 values of the four files (entry "Justification of the verdict"). Together with the fixed-level files that is 288,000 values.
+- World files. On 12 December the second program built the worlds of the seeds 0 to 29. They equal worlds/seed_00.json to worlds/seed_29.json as parsed JSON.
+- Tests. The test suite of commit d7022fb was run on Linux with Python 3.13.18 and numpy 2.5.3. 1,597 tests passed and 2 failed, both in tests/test_reproduce.py. test_at_most_n_at_a_time compared the order in which stand-in children that start together write their records. test_run_info asked for a wall time above 0, and the stand-in children were so fast that it rounded to 0.0. Both are tests of timing and not of results. They were made robust in the commit before this entry.
+
+A source. The public reviews of the paper on OpenReview (forum id m9oKQZGDlw) were read on the planning side before 4 December 2026, since the first mail to the authors asks about them, and again on 12 December 2026 after the main run. In their reply to reviewer 3FLh the authors write that the RepEmp rule of the submitted paper is a closed-form specialization that uses an estimate of the signal bandwidth of the task, which corresponds to medium resolution, and that a data-driven estimator was added for the reply. The paper gives neither rule. No entry of SPEC.md points to the reviews. Our RepEmp score (A6) has no term for the bandwidth of the task, since CLAUDE.md rule 2 allows no built-in preference for medium. This can be one more reason why our gap and our medium share differ from the paper. The reviews are not a reproduction by other people (CLAUDE.md rule 12).
+
+The authors. One of the first authors was asked by e-mail on 4 December 2026 about the open parts of Experiment 2, and was sent our results on 12 December 2026. There is no answer so far.
