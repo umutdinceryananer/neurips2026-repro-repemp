@@ -37,6 +37,16 @@ the same lines in the same order. Inside the JSON strings these are replaced:
   to the end of the string, is replaced by the one line <connector
   instructions>. Blank lines at the end of a block stay. Without the file
   the script uses no connector rules and says so.
+- After all other rules, so that an e-mail address or a token that holds one
+  of them goes as a whole, the words of the connector list, the names of the
+  connectors and the server parts of their tool names are replaced by
+  <connector>, and their tool names without mcp__ and the server by
+  <connector tool>, wherever they stand, also inside sentences. Only whole
+  words match: a word in any letter case, with no letter or digit right
+  before or after it, so that an underscore counts as a gap; a tool name in
+  its letter case, with no letter, digit or underscore right before or after
+  it. Only the listed forms match, so a longer name that holds one of them
+  as a part, such as the name of an account, stays.
 
 The patterns are written in pieces where their text would itself look like a
 home folder, an address or a token, so that a scanner of this file finds
@@ -52,11 +62,8 @@ in LICENSE.
 
 The script prints counts only, never a hit or a line of a file. --check FILE
 counts the hits that are left, for each pattern, in the JSON strings of the
-file, keys included, and exits with 1 if there is one (Scrubber.hits). It
-also counts, for each record type, the words of the list "words" in the
-connector file. They do not change the exit code, because such a word can
-stand in text that is not about the connectors, for example in a prompt that
-names them.
+file, keys included, prints them also by record type, and exits with 1 if
+there is one (Scrubber.hits_by_type).
 
 It is tooling, not a run of the study, so it writes no log.
 """
@@ -118,31 +125,33 @@ TOOL = "<connector tool>"
 CONNECTOR = "<connector>"
 INSTRUCTIONS = "<connector instructions>"
 
-# The local list of the connectors to remove, which git does not track.
+# The local list of the connectors to remove, which git does not track, and its lists.
 CONNECTORS = REPO / "_trace" / "connectors.json"
+CONNECTOR_LISTS = ("tool_servers", "names", "words", "tools")
 
 # The names of the counts, in the order in which they are printed.
 KINDS = (
     "home folder", "user name", "machine name", "e-mail address", "key or token",
-    "account id", "connector tool", "connector name", "connector instructions",
+    "account id", "connector tool", "connector name", "connector instructions", "connector word",
 )
 
 
 def load_connectors(path: Path) -> dict | None:
     """The connector list of a JSON file, or None if the file is missing.
 
-    The file has three lists of strings: "tool_servers", the part of a tool
+    The file has four lists of strings: "tool_servers", the part of a tool
     name between mcp__ and the next __; "names", the names of the connectors
-    as instruction headings and lists show them; and "words", the words that
-    the check counts. ValueError if a list is missing or not a list of strings.
+    as instruction headings and lists show them; "words", other words and
+    forms of their names; and "tools", their tool names without mcp__ and the
+    server. ValueError if a list is missing or not a list of strings.
     """
     if not path.exists():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
-    for key in ("tool_servers", "names", "words"):
+    for key in CONNECTOR_LISTS:
         if not isinstance(data.get(key), list) or not all(isinstance(x, str) and x for x in data[key]):
             raise ValueError(f"the connector file needs a list of strings {key!r}")
-    return {key: list(data[key]) for key in ("tool_servers", "names", "words")}
+    return {key: list(data[key]) for key in CONNECTOR_LISTS}
 
 
 class Scrubber:
@@ -171,11 +180,14 @@ class Scrubber:
         self.token = re.compile(TOKEN)
         self._user = self._words([re.escape(u) for u in users if u])
         self._host = self._words([re.escape(h) for h in hosts if h])
-        self.connectors = connectors or {"tool_servers": [], "names": [], "words": []}
-        servers = "|".join(re.escape(s) for s in self.connectors["tool_servers"])
+        self.connectors = connectors or {key: [] for key in CONNECTOR_LISTS}
+        c = self.connectors
+        servers = "|".join(re.escape(s) for s in c["tool_servers"])
         self.tool = re.compile(rf"(?<![A-Za-z0-9_])mcp__(?:{servers})__[A-Za-z0-9_-]+") if servers else None
-        self.connector_names = set(self.connectors["names"])
-        self.headings = {"## " + name for name in self.connectors["names"]}
+        self.connector_names = set(c["names"])
+        self.headings = {"## " + name for name in c["names"]}
+        self.bare_tool = self._forms(c["tools"], "A-Za-z0-9_")
+        self.word = self._forms(c["words"] + c["names"] + c["tool_servers"], "A-Za-z0-9", re.I)
         self.set_account_values(())
 
     def set_account_values(self, values) -> None:
@@ -185,8 +197,9 @@ class Scrubber:
         # A quick test whether a JSON string can hold a hit at all. It finds
         # more than the patterns, never less.
         words = [re.escape(name) for name, _ in self.names]
-        more = [*map(re.escape, self.account_values), *map(re.escape, self.connectors["names"])]
-        more += ["mcp__" + re.escape(s) for s in self.connectors["tool_servers"]]
+        c = self.connectors
+        more = [*map(re.escape, self.account_values)]
+        more += map(re.escape, c["names"] + c["tool_servers"] + c["words"] + c["tools"])
         self.any = re.compile("|".join([self.home.pattern, *words, EMAIL, TOKEN, *more]), re.I)
 
     @staticmethod
@@ -194,6 +207,18 @@ class Scrubber:
         if not names:
             return None
         return re.compile(rf"(?<![A-Za-z0-9_])(?:{'|'.join(names)})(?![A-Za-z0-9_])", re.I)
+
+    @staticmethod
+    def _forms(forms: list[str], inside: str, flags: int = 0):
+        """The forms as whole words: no character of the class inside right before or after one.
+
+        The longest form is tried first, so that a form that holds another
+        one is replaced as a whole.
+        """
+        if not forms:
+            return None
+        alternatives = "|".join(re.escape(f) for f in sorted(set(forms), key=lambda f: (-len(f), f)))
+        return re.compile(rf"(?<![{inside}])(?:{alternatives})(?![{inside}])", flags)
 
     def text(self, s: str) -> tuple[str, Counter]:
         """s with every hit replaced, and the number of replacements of each kind."""
@@ -209,6 +234,18 @@ class Scrubber:
         counts["machine name"] = s.count("<host>") - before[1]
         s, counts["e-mail address"] = self.email.subn("<email>", s)
         s, counts["key or token"] = self.token.subn("<token>", s)
+        # Last, so that an address or a token that holds a word goes as a whole.
+        s, found = self.connector_words(s)
+        counts.update(found)
+        return s, counts
+
+    def connector_words(self, s: str) -> tuple[str, Counter]:
+        """s with the bare tool names and the words, names and servers of the listed connectors replaced."""
+        counts = Counter()
+        if self.bare_tool:
+            s, counts["connector tool"] = self.bare_tool.subn(TOOL, s)
+        if self.word:
+            s, counts["connector word"] = self.word.subn(CONNECTOR, s)
         return s, counts
 
     def connector_text(self, s: str) -> tuple[str, Counter]:
@@ -275,7 +312,11 @@ class Scrubber:
         return "".join(pieces), counts
 
     def hits(self, text: str) -> Counter:
-        """The hits of each kind in the text of a session file.
+        """The hits of each kind in the text of a session file, as hits_by_type finds them."""
+        return by_kind(self.hits_by_type(text))
+
+    def hits_by_type(self, text: str) -> Counter:
+        """The hits in the text of a session file, by (kind, record type).
 
         A line that is JSON is searched in its strings, keys included, as
         they read when decoded. In the raw text a JSON escape can look like
@@ -283,20 +324,13 @@ class Scrubber:
         as a backslash and n, and that n and the decorator then look like an
         address. A line that is not JSON is searched as it is.
         """
-        counts = Counter({kind: 0 for kind in KINDS})
-        for _, key, s in _records(text):
-            counts.update(self._count(s))
-            if key in ACCOUNT_KEYS + ACCOUNT_LIST_KEYS and s != ACCOUNT:
-                counts["account id"] += 1
-        return counts
-
-    def words(self, text: str) -> Counter:
-        """How often each word of the connector list stands in the strings, by (word, record type)."""
         found = Counter()
-        for record_type, _, s in _records(text):
-            for word in self.connectors["words"]:
-                if word in s:
-                    found[(word, record_type)] += s.count(word)
+        for record_type, key, s in _records(text):
+            for kind, n in self._count(s).items():
+                if n:
+                    found[(kind, record_type)] += n
+            if key in ACCOUNT_KEYS + ACCOUNT_LIST_KEYS and s != ACCOUNT:
+                found[("account id", record_type)] += 1
         return found
 
     def _count(self, s: str) -> Counter:
@@ -307,9 +341,10 @@ class Scrubber:
             "machine name": len(self._host.findall(s)) if self._host else 0,
             "e-mail address": len(self.email.findall(s)),
             "key or token": len(self.token.findall(s)),
-            "connector tool": len(self.tool.findall(s)) if self.tool else 0,
+            "connector tool": sum(len(p.findall(s)) for p in (self.tool, self.bare_tool) if p),
             "connector name": sum(row in self.connector_names for row in rows),
             "connector instructions": sum(row in self.headings for row in rows),
+            "connector word": len(self.word.findall(s)) if self.word else 0,
         })
 
 
@@ -395,14 +430,23 @@ def counts_text(counts: Counter) -> str:
     return ", ".join(f"{kind} {counts[kind]}" for kind in KINDS)
 
 
-def words_text(scrubber: Scrubber, found: Counter) -> str:
-    """Each word of the connector list with its count, and the counts by record type."""
+def by_kind(found: Counter) -> Counter:
+    """The counts of Scrubber.hits_by_type summed for each kind, with every kind of KINDS."""
+    counts = Counter({kind: 0 for kind in KINDS})
+    for (kind, _), n in found.items():
+        counts[kind] += n
+    return counts
+
+
+def by_type_text(found: Counter) -> str:
+    """Each kind with hits, with its counts by record type, or none."""
     parts = []
-    for word in scrubber.connectors["words"]:
-        by_type = {t: n for (w, t), n in found.items() if w == word}
-        detail = ", ".join(f"{t} {n}" for t, n in sorted(by_type.items(), key=lambda x: str(x[0])))
-        parts.append(f"{word} {sum(by_type.values())}" + (f" ({detail})" if detail else ""))
-    return "; ".join(parts)
+    for kind in KINDS:
+        types = sorted((str(t), n) for (k, t), n in found.items() if k == kind and n)
+        if types:
+            detail = ", ".join(f"{t} {n}" for t, n in types)
+            parts.append(f"{kind} ({detail})")
+    return "; ".join(parts) or "none"
 
 
 def main(argv: list[str]) -> int:
@@ -420,11 +464,11 @@ def main(argv: list[str]) -> int:
     print(f"connector list: {'given' if connectors else 'none, so no connector rules'}")
     if argv[0] == "--check":
         text = Path(argv[1]).read_bytes().decode("utf-8")
-        left = scrubber.hits(text)
+        found = scrubber.hits_by_type(text)
+        left = by_kind(found)
         print(f"lines: {sum(1 for line in text.split(chr(10)) if line)}")
         print(f"left: {counts_text(left)}")
-        if connectors:
-            print(f"words, not counted for the exit code: {words_text(scrubber, scrubber.words(text))}")
+        print(f"left by record type: {by_type_text(found)}")
         return 1 if sum(left.values()) else 0
     lines, counts = scrub_file(Path(argv[0]), Path(argv[1]), scrubber)
     print(f"lines: {lines}")
