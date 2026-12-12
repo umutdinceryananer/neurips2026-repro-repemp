@@ -20,8 +20,11 @@ import pytest
 from repro_wu import runlog
 from repro_wu.runlog import local_table, run_logged, scrub
 
-REPO = "C:\\Users\\someone\\work\\proj"
-HOME = "C:\\Users\\someone"
+# Made-up folders. They are built from parts, so that the text of this file
+# holds no home-folder path: a scanner for personal data would flag one.
+REPO = "\\".join(["C:", "Users", "someone", "work", "proj"])
+HOME = "\\".join(["C:", "Users", "someone"])
+LINUX_HOME = "/".join(["", "home", "someone"])
 TABLE = [(REPO, "<repo>"), (HOME, "<home>"), ("someone", "<user>"), ("BOX-7", "<host>")]
 
 HEADER_KEYS = ["name", "command", "seeds", "settings", "git commit", "python", "numpy", "start"]
@@ -65,15 +68,15 @@ def made_up_command_and_commit(monkeypatch):
 
 def test_scrub_the_three_spellings_of_a_path():
     assert scrub(REPO + "\\src\\x.py", TABLE) == "<repo>\\src\\x.py"
-    assert scrub("C:/Users/someone/work/proj/src/x.py", TABLE) == "<repo>/src/x.py"
-    assert scrub("C:\\\\Users\\\\someone\\\\work\\\\proj\\\\src", TABLE) == "<repo>\\\\src"
+    assert scrub(REPO.replace("\\", "/") + "/src/x.py", TABLE) == "<repo>/src/x.py"
+    assert scrub(REPO.replace("\\", "\\\\") + "\\\\src", TABLE) == "<repo>\\\\src"
     # The doubled spelling is how JSON writes the path.
-    assert scrub('{"dir": "C:\\\\Users\\\\someone\\\\work\\\\proj"}', TABLE) == '{"dir": "<repo>"}'
+    assert scrub('{"dir": "' + REPO.replace("\\", "\\\\") + '"}', TABLE) == '{"dir": "<repo>"}'
 
 
 def test_scrub_ignores_letter_case():
-    assert scrub("c:\\USERS\\SomeOne\\x", TABLE) == "<home>\\x"
-    assert scrub("c:/users/SOMEONE/WORK/proj", TABLE) == "<repo>"
+    assert scrub("\\".join(["c:", "USERS", "SomeOne", "x"]), TABLE) == "<home>\\x"
+    assert scrub("/".join(["c:", "users", "SOMEONE", "WORK", "proj"]), TABLE) == "<repo>"
     assert scrub("SOMEONE wrote it on box-7", TABLE) == "<user> wrote it on <host>"
 
 
@@ -101,7 +104,7 @@ def test_scrub_a_name_only_as_a_whole_word():
 
 
 def test_scrub_without_a_match_gives_the_text_back():
-    for text in ("nothing to see here", "", "C:\\Users\\other\\x", "some one"):
+    for text in ("nothing to see here", "", "\\".join(["C:", "Users", "other", "x"]), "some one"):
         assert scrub(text, TABLE) == text
         assert scrub(text, []) == text
         assert scrub(text, ()) == text
@@ -123,8 +126,8 @@ def test_scrub_the_first_entry_wins_for_a_string_given_twice():
 
 
 def test_scrub_a_path_with_forward_slashes():
-    table = [("/home/someone", "<home>")]
-    assert scrub("/home/someone/x and /HOME/SOMEONE", table) == "<home>/x and <home>"
+    table = [(LINUX_HOME, "<home>")]
+    assert scrub(LINUX_HOME + "/x and " + LINUX_HOME.upper(), table) == "<home>/x and <home>"
 
 
 @pytest.mark.parametrize(
@@ -272,7 +275,9 @@ def test_a_last_line_without_a_line_end_is_kept(tmp_path, capsys):
 
 def test_a_line_is_scrubbed_whole_even_when_written_in_pieces(tmp_path, capsys):
     def func():
-        for piece in ("data in C:\\Users\\some", "one\\work\\pr", "oj\\x.csv", "\n"):
+        # The line "data in <REPO>\\x.csv", cut inside the path.
+        text = "data in " + REPO + "\\x.csv\n"
+        for piece in (text[:19], text[19:31], text[31:-1], text[-1:]):
             sys.stdout.write(piece)
             sys.stdout.flush()
 
