@@ -154,7 +154,8 @@ def test_scrub_file_and_its_check(tmp_path, scrubber):
         assert module.same_shape(json.loads(before), json.loads(after))
     assert out.splitlines()[1] == text.splitlines()[1]  # no hit, the same bytes
     assert dict(counts) == {"home folder": 2, "user name": 0, "machine name": 1,
-                            "e-mail address": 1, "key or token": 1}
+                            "e-mail address": 1, "key or token": 1, "account id": 0,
+                            "connector tool": 0, "connector name": 0, "connector instructions": 0}
     assert sum(scrubber.hits(out).values()) == 0
     assert scrubber.hits(text)["home folder"] == 2
 
@@ -186,21 +187,169 @@ def test_main_prints_counts_only(tmp_path, monkeypatch, capsys):
     module = load()
     table = [(HOME, "<home>"), (NAME, "<user>"), (HOST, "<host>"), ("C:" + B + "work", "<repo>")]
     monkeypatch.setattr(module, "local_table", lambda: table)
+    # No local connector list, whatever this computer has.
+    monkeypatch.setattr(module, "CONNECTORS", tmp_path / "missing.json")
     source, target = tmp_path / "s.jsonl", tmp_path / "t.jsonl"
     made_up_session(source)
     assert module.main([str(source), str(target)]) == 0
     assert module.main(["--check", str(target)]) == 0
     assert module.main(["--check", str(source)]) == 1
     out = capsys.readouterr().out
+    rest = ", account id 0, connector tool 0, connector name 0, connector instructions 0"
     assert out.splitlines() == [
+        "connector list: none, so no connector rules",
         "lines: 3",
-        "replaced: home folder 2, user name 0, machine name 1, e-mail address 1, key or token 1",
+        "replaced: home folder 2, user name 0, machine name 1, e-mail address 1, key or token 1" + rest,
+        "connector list: none, so no connector rules",
         "lines: 3",
-        "left: home folder 0, user name 0, machine name 0, e-mail address 0, key or token 0",
+        "left: home folder 0, user name 0, machine name 0, e-mail address 0, key or token 0" + rest,
+        "connector list: none, so no connector rules",
         "lines: 3",
         # The user name inside the two home folders counts for both patterns.
-        "left: home folder 2, user name 2, machine name 1, e-mail address 1, key or token 1",
+        "left: home folder 2, user name 2, machine name 1, e-mail address 1, key or token 1" + rest,
     ]
     for secret in (NAME.lower(), HOST.lower(), EMAIL, HF, str(tmp_path).lower()):
         assert secret.lower() not in out.lower()
     assert module.main([]) == 2 and module.main(["--check"]) == 2
+
+
+# Account ids and connectors. The connectors here are made up.
+
+CONNECTORS = {
+    "tool_servers": ["claude_ai_Acme_Mail", "acme-stats"],
+    "names": ["claude.ai Acme Mail", "acme-stats", "claude.ai Acme Office"],
+    "words": ["Acme", "acme-stats"],
+}
+ORG = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
+ACCOUNT_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
+ACCOUNT_HASH = "ab" * 32
+
+
+@pytest.fixture
+def connector_scrubber():
+    return load().Scrubber(HOME, [NAME], [HOST], CONNECTORS)
+
+
+def test_tool_names_of_listed_connectors(connector_scrubber):
+    text = "use mcp__claude_ai_Acme_Mail__send_message, mcp__acme-stats__site_report and mcp__claude_ai_alphaXiv__get_paper"
+    new, counts = connector_scrubber.text(text)
+    assert new == "use <connector tool>, <connector tool> and mcp__claude_ai_alphaXiv__get_paper"
+    assert counts["connector tool"] == 2
+    # A prefix without a tool name, and another server, stay.
+    for kept in ("names that start with mcp__claude_ai_Acme_Mail__ go", "mcp__claude-artifacts__guide"):
+        assert connector_scrubber.text(kept)[0] == kept
+
+
+def test_connector_names_in_lists(connector_scrubber):
+    assert connector_scrubber.text("claude.ai Acme Office") == ("<connector>", connector_scrubber.text("claude.ai Acme Office")[1])
+    newline = chr(10)
+    listing = newline.join(["Servers that need a login:", "claude.ai Other", "claude.ai Acme Office", "plugin:x:y"])
+    new, counts = connector_scrubber.text(listing)
+    assert new == newline.join(["Servers that need a login:", "claude.ai Other", "<connector>", "plugin:x:y"])
+    assert counts["connector name"] == 1
+    # A name inside a sentence is not a list, and stays.
+    prose = "remove the claude.ai Acme Office connector"
+    assert connector_scrubber.text(prose)[0] == prose
+
+
+def test_instruction_blocks(connector_scrubber):
+    n = chr(10)
+    text = n.join([
+        "# MCP Server Instructions", "", "Intro:", "",
+        "## claude-artifacts", "keep this", "",
+        "## claude.ai Acme Mail", "line a", "line b", "",
+        "## acme-stats", "stats text", "</system-reminder>",
+    ])
+    new, counts = connector_scrubber.text(text)
+    assert new == n.join([
+        "# MCP Server Instructions", "", "Intro:", "",
+        "## claude-artifacts", "keep this", "",
+        "<connector instructions>", "",
+        "<connector instructions>", "</system-reminder>",
+    ])
+    assert counts["connector instructions"] == 2
+    # A block alone, to the end of the string, with or without a line end.
+    assert connector_scrubber.text("## acme-stats" + n + "text")[0] == "<connector instructions>"
+    assert connector_scrubber.text("## acme-stats" + n + "text" + n)[0] == "<connector instructions>" + n
+    # Without a connector list nothing of this changes.
+    plain = load().Scrubber(HOME, [NAME], [HOST])
+    assert plain.text(text)[0] == text
+
+
+def account_session(path):
+    lines = [
+        {"type": "session-owner", "accountUuid": ACCOUNT_ID, "organizationUuid": ORG, "other": "x"},
+        {"type": "api-request", "account": ACCOUNT_HASH, "credential": "oauth-label", "n": 1},
+        {"type": "attachment", "attachment": {"type": "credential_org", "organizationUuid": ORG}},
+        {"type": "system", "preCompactOrganizations": [ORG], "note": f"org {ORG} in a sentence"},
+        {"type": "attachment", "attachment": {"addedNames": ["mcp__claude_ai_Acme_Mail__send", "Read"],
+                                              "needsAuthMcpServers": ["claude.ai Acme Office", "claude.ai Other"]}},
+        {"type": "user", "message": {"content": "please remove Acme and acme-stats from the trace"}},
+    ]
+    text = "\n".join(json.dumps(x, separators=(",", ":")) for x in lines) + "\n"
+    path.write_bytes(text.encode("utf-8"))
+    return text
+
+
+def test_account_ids_and_connectors_in_a_file(tmp_path, connector_scrubber):
+    module = load()
+    source, target = tmp_path / "s.jsonl", tmp_path / "t.jsonl"
+    text = account_session(source)
+    lines, counts = module.scrub_file(source, target, connector_scrubber)
+    out = target.read_bytes().decode("utf-8")
+    assert lines == 6 and out.count("\n") == text.count("\n")
+    for before, after in zip(text.splitlines(), out.splitlines(), strict=True):
+        assert module.same_shape(json.loads(before), json.loads(after))
+    records = [json.loads(x) for x in out.splitlines()]
+    assert (records[0]["accountUuid"], records[0]["organizationUuid"]) == ("<account id>", "<account id>")
+    assert (records[1]["account"], records[1]["credential"]) == ("<account id>", "oauth-label")
+    assert records[2]["attachment"]["organizationUuid"] == "<account id>"
+    assert records[3]["preCompactOrganizations"] == ["<account id>"]
+    assert records[3]["note"] == "org <account id> in a sentence"
+    assert records[4]["attachment"] == {"addedNames": ["<connector tool>", "Read"],
+                                        "needsAuthMcpServers": ["<connector>", "claude.ai Other"]}
+    assert out.splitlines()[5] == text.splitlines()[5]  # the prompt stays
+    assert (counts["account id"], counts["connector tool"], counts["connector name"]) == (6, 1, 1)
+    left = connector_scrubber.hits(out)
+    assert sum(left.values()) == 0
+    before = connector_scrubber.hits(text)
+    assert (before["account id"], before["connector tool"], before["connector name"]) == (5, 1, 1)
+    # The words of the list are counted by record type. Here only the prompt has them.
+    assert connector_scrubber.words(out) == {("Acme", "user"): 1, ("acme-stats", "user"): 1}
+
+
+def test_load_connectors(tmp_path):
+    module = load()
+    assert module.load_connectors(tmp_path / "missing.json") is None
+    good = tmp_path / "c.json"
+    good.write_text(json.dumps(CONNECTORS), encoding="utf-8")
+    assert module.load_connectors(good) == CONNECTORS
+    for bad in ({"tool_servers": [], "names": []}, {**CONNECTORS, "words": "Acme"}, {**CONNECTORS, "names": [""]}):
+        good.write_text(json.dumps(bad), encoding="utf-8")
+        with pytest.raises(ValueError, match="connector file"):
+            module.load_connectors(good)
+
+
+def test_main_with_a_connector_list(tmp_path, monkeypatch, capsys):
+    module = load()
+    monkeypatch.setattr(module, "local_table", lambda: [(HOME, "<home>"), (NAME, "<user>")])
+    listing = tmp_path / "c.json"
+    listing.write_text(json.dumps(CONNECTORS), encoding="utf-8")
+    source, target = tmp_path / "s.jsonl", tmp_path / "t.jsonl"
+    account_session(source)
+    assert module.main([str(source), str(target), "--connectors", str(listing)]) == 0
+    assert module.main(["--check", str(target), "--connectors", str(listing)]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == "connector list: given"
+    assert out[2].endswith("account id 6, connector tool 1, connector name 1, connector instructions 0")
+    assert out[-1] == "words, not counted for the exit code: Acme 1 (user 1); acme-stats 1 (user 1)"
+    assert ORG not in "".join(out) and ACCOUNT_ID not in "".join(out)
+
+
+def test_the_value_of_an_account_key_on_its_own(connector_scrubber):
+    # Without the first pass of scrub_file: the key alone decides.
+    assert connector_scrubber.line('{"accountUuid":"' + ACCOUNT_ID + '","x":"' + ACCOUNT_ID + '"}') == (
+        '{"accountUuid":"<account id>","x":"' + ACCOUNT_ID + '"}', {"account id": 1})
+    assert connector_scrubber.line('{"account" : "' + ACCOUNT_HASH + '"}')[0] == '{"account" : "<account id>"}'
+    for kept in ('{"credential":"label"}', '{"account":null}', '{"accountUuid":"<account id>"}', '{"accounts":"x"}'):
+        assert connector_scrubber.line(kept) == (kept, {})
