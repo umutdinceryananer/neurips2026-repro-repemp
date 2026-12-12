@@ -1,0 +1,8 @@
+{
+  "wall_time_min": 40.8,
+  "jobs": 4,
+  "logical_cores": 12,
+  "os": "Windows",
+  "python": "3.14.3",
+  "numpy": "2.5.5"
+}

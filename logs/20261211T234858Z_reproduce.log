@@ -1,0 +1,35 @@
+name: reproduce
+command: reproduce.py --jobs 4
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+settings: {"jobs": 4, "run scripts": ["scripts/fixed_levels.py flat", "scripts/fixed_levels.py R-coarse", "scripts/fixed_levels.py R-medium", "scripts/fixed_levels.py R-fine", "scripts/level_rules.py flat", "scripts/level_rules.py R-coarse", "scripts/level_rules.py R-medium", "scripts/level_rules.py R-fine"], "table scripts": ["scripts/table6.py", "scripts/verdict.py"], "tables only": false}
+git commit: a3d506464bc18df7c9d5666993bf1fcd410d4a57
+python: 3.14.3
+numpy: 2.5.5
+start: 2026-12-11T23:48:58Z
+--- output ---
+started: scripts/fixed_levels.py flat
+started: scripts/fixed_levels.py R-coarse
+started: scripts/fixed_levels.py R-medium
+started: scripts/fixed_levels.py R-fine
+ended: scripts/fixed_levels.py R-coarse, exit code 0, 7.8 min, log: logs/20261211T234904Z_fixed_levels_r-coarse.log
+started: scripts/level_rules.py flat
+ended: scripts/fixed_levels.py R-fine, exit code 0, 7.8 min, log: logs/20261211T234904Z_fixed_levels_r-fine.log
+started: scripts/level_rules.py R-coarse
+ended: scripts/fixed_levels.py R-medium, exit code 0, 7.9 min, log: logs/20261211T234904Z_fixed_levels_r-medium.log
+started: scripts/level_rules.py R-medium
+ended: scripts/fixed_levels.py flat, exit code 0, 8.1 min, log: logs/20261211T234904Z_fixed_levels_flat.log
+started: scripts/level_rules.py R-fine
+ended: scripts/level_rules.py R-coarse, exit code 0, 30.6 min, log: logs/20261211T235653Z_level_rules_r-coarse.log
+ended: scripts/level_rules.py R-medium, exit code 0, 31.1 min, log: logs/20261211T235655Z_level_rules_r-medium.log
+ended: scripts/level_rules.py R-fine, exit code 0, 32.2 min, log: logs/20261211T235707Z_level_rules_r-fine.log
+ended: scripts/level_rules.py flat, exit code 0, 33.0 min, log: logs/20261211T235652Z_level_rules_flat.log
+wrote results/run_info.json: 40.8 min with 4 jobs
+started: scripts/table6.py
+ended: scripts/table6.py, exit code 0, 0.1 min, log: logs/20261212T002951Z_table6.log
+started: scripts/verdict.py
+ended: scripts/verdict.py, exit code 0, 0.0 min, log: logs/20261212T002954Z_verdict.log
+done
+--- end ---
+status: ok
+end: 2026-12-12T00:29:55Z
+seconds: 2457.5
