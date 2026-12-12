@@ -105,6 +105,7 @@ The first line builds the tables again from the result files without any run. Th
 - worlds/ has the generated graphs and task lists, one file per seed.
 - logs/ has the full output of every run. Runs that were later repeated are kept.
 - results/ has the tables.
+- The worlds and the result tables are also a dataset at https://huggingface.co/datasets/umutyananer/repro-wu-2609-02322-results.
 
 ## How this was made
 
